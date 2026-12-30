@@ -141,8 +141,8 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
     <li>동 이름만 넣으면 그 동에서 점포가 가장 많이 모인 곳을 기준으로 셉니다. 정확히 보려면 도로명주소를 넣어 주세요.</li>
     <li>거리는 직선거리입니다. 입력한 주소의 가게가 자료에 있으면 그 가게도 셉니다.</li>
     <li>음식점은 음식 업종에서 카페를 뺀 수입니다. 소매점은 소매 업종 전체입니다.</li>
-    <li>축제, 날씨, 관광객, 인구는 원본 파일이 아니라 공개 자료를 옮겨 적은 요약입니다.</li>
-    <li>날씨는 2026-12-28에 나온 예보이고 2027-01-01까지만 있습니다. 자동으로 새로 받지 않으며, 예보가 없는 날은 날씨 근거 없음으로 표시합니다.</li>
+    <li>축제, 관광객, 인구는 원본 파일이 아니라 공개 자료를 옮겨 적은 요약입니다.</li>
+    <li id="weatherNote"></li>
     <li>기회의 날 점수는 실제 방문객 예측이 아닙니다. 공휴일은 날짜가 고정된 날만 넣어 설날, 추석, 대체공휴일은 빠져 있습니다.</li>
     <li>몰리는 시간대와 준비 사항은 업종과 평일·주말에 따라 정해 둔 예시입니다. 연동할 출처는 아직 미정입니다.</li>
     <li>쉬운 진단은 300m 안 같은 업종 비율을 500m 안 비율과 비교합니다. 차이가 3%p를 넘으면 많거나 적은 편으로 봅니다.</li>
@@ -276,6 +276,33 @@ async function loadExtra(){
     } catch { extra[key] = null; }
   }));
 }
+// 날씨: 하루 세 번 받아 두는 기상청 단기예보를 먼저 쓰고, 없으면 옮겨 적은 요약을 씀
+const FORECAST_URL = 'https://raw.githubusercontent.com/kwangho-build/namwon-ojakgyo/weather-data/namwon_weather.json';
+let forecast = {live: false, label: '', days: []};
+async function loadForecast(){
+  try {
+    const res = await fetch(FORECAST_URL, {signal: AbortSignal.timeout(5000)});
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const f = await res.json();
+    const days = f.days.filter(d => FULL.test(d.date) && d.sky)
+      .map(d => ({date: d.date, text: String(d.wet || d.sky), wet: !!d.wet, clear: !d.wet && d.sky === '맑음', min: d.min, max: d.max, pop: d.pop}));
+    if (!days.some(d => d.date > iso(BASE))) throw new Error('지난 예보');
+    forecast = {live: true, label: `기상청 ${String(f.issued).slice(0, 13)}시 발표`, days};
+  } catch {
+    forecast = {live: false, label: '2026-12-28 기준', days: (extra.weather || []).filter(w => w['구분'] === '주간예보').map(w => {
+      const wet = /비|눈/.test(w['날씨']);
+      return {date: w['날짜'], text: w['날씨'], wet, clear: !wet && w['날씨'].startsWith('맑음'), min: w['최저기온_C'], max: w['최고기온_C'], pop: null};
+    })};
+  }
+}
+function showForecastSource(){
+  const last = forecast.days.length ? forecast.days[forecast.days.length - 1].date : '';
+  $('weatherNote').textContent = forecast.live
+    ? `날씨는 기상청 단기예보입니다(${forecast.label}). 하루 세 번 새로 받고, ${last}까지 있습니다. 낮 9시~21시 예보로 하루 날씨를 정하며, 예보가 없는 날은 날씨 근거 없음으로 표시합니다.`
+    : '새 기상청 예보를 받지 못해, 2026-12-28에 옮겨 적은 예보(2027-01-01까지)를 씁니다. 예보가 없는 날은 날씨 근거 없음으로 표시합니다.';
+  const row = [...$('sources').rows].find(r => r.cells[0].textContent === '날씨');
+  if (forecast.live) ['기상청 단기예보 API', forecast.label.replace('기상청 ', ''), '실제 예보'].forEach((x, i) => row.cells[i + 1].textContent = x);
+}
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const FULL = /^\d{4}-\d{2}-\d{2}$/;
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -287,11 +314,14 @@ function nextDays(type){
     const d = new Date(BASE.getFullYear(), BASE.getMonth(), BASE.getDate() + i + 1), key = iso(d);
     const holiday = HOLIDAYS[key.slice(5)], rest = d.getDay() % 6 === 0 || !!holiday;
     const fest = datedFestivals().find(f => f['시작일자'] <= key && key <= f['종료일자']);
-    const row = (extra.weather || []).find(w => w['날짜'] === key && w['구분'] === '주간예보');
-    const sky = row ? row['날씨'] : '', wet = /비|눈/.test(sky), clear = !wet && sky.startsWith('맑음');
+    const row = forecast.days.find(w => w.date === key), wet = !!row && row.wet, clear = !!row && row.clear;
     const why = [`${holiday ? '공휴일(' + holiday + ')' : rest ? '주말' : '평일'} ${rest ? '+20점' : ''}`.trim()];
     if (fest) why.push(`${esc(fest['축제명'])} +20점`);
-    why.push(row ? `예보 ${esc(sky)}, ${esc(row['최저기온_C'])}~${esc(row['최고기온_C'])}℃${wet ? ', 비·눈 -10점' : clear ? ', 맑음 +10점' : ''} (${esc(row['기준시점'])})` : '날씨 근거 없음');
+    if (row){
+      const temp = row.min != null && row.max != null ? `, ${esc(String(row.min))}~${esc(String(row.max))}℃` : '';
+      const rain = row.pop != null ? `, 강수확률 ${esc(String(row.pop))}%` : '';
+      why.push(`예보 ${esc(row.text)}${temp}${rain}${wet ? ', 비·눈 -10점' : clear ? ', 맑음 +10점' : ''} (${esc(forecast.label)})`);
+    } else why.push('날씨 근거 없음');
     return {time: d.getTime(), name: `${d.getMonth()+1}월 ${d.getDate()}일(${'일월화수목금토'[d.getDay()]})`,
       score: 50 + (rest ? 20 : 0) + (fest ? 20 : 0) + (wet ? -10 : clear ? 10 : 0),
       why: why.join(', '), busy: PLAN[type].busy[rest ? 1 : 0],
@@ -434,7 +464,7 @@ $('promos').onclick = async e => {
   }
 };
 $('status').textContent = '점포 데이터를 불러오는 중입니다.';
-Promise.all([loadStores(), loadExtra()]).then(() => { showExtra(); diagnose(); }).catch(() => fail('점포 데이터를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로 고쳐 주세요.'));
+Promise.all([loadStores(), loadExtra().then(loadForecast)]).then(() => { showExtra(); showForecastSource(); diagnose(); }).catch(() => fail('점포 데이터를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로 고쳐 주세요.'));
 </script>
 </body>
 </html>
