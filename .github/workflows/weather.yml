@@ -1,0 +1,33 @@
+name: 날씨 예보 받기
+
+on:
+  schedule:
+    # 한국 시각 05:20, 11:20, 17:20 (UTC로 적음)
+    - cron: "20 20,2,8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weather-data
+
+jobs:
+  weather:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 기상청 단기예보 받기
+        env:
+          KMA_SERVICE_KEY: ${{ secrets.KMA_SERVICE_KEY }}
+        run: python3 scripts/fetch_weather.py "$RUNNER_TEMP/namwon_weather.json"
+      - name: weather-data 브랜치에 저장 (main은 건드리지 않음)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan weather-data
+          cp "$RUNNER_TEMP/namwon_weather.json" .
+          git add namwon_weather.json
+          git commit -m "날씨 예보 갱신"
+          git push --force origin HEAD:weather-data
