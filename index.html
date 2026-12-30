@@ -26,6 +26,11 @@ label{display:block;font-weight:700;margin-bottom:10px}
 .tag{font-size:.8rem;font-weight:700;color:var(--accent)}
 .real{font-size:.8rem;font-weight:700;color:var(--card);background:var(--ink);border-radius:6px;padding:2px 7px;white-space:nowrap}
 main.empty .res{display:none}
+#town td:not(:first-child),#town th:not(:first-child){text-align:right}
+#town{font-size:.95rem;margin-top:10px}
+#town .here{background:var(--bg);box-shadow:inset 4px 0 0 var(--accent)}
+#town .here td:first-child{padding-left:10px}
+#town .sum td{font-weight:700;border-top:2px solid var(--ink)}
 #status{margin-top:8px;font-weight:700}
 svg{display:block;width:100%;max-width:420px;margin:auto}
 ul,ol{padding-left:20px}
@@ -88,9 +93,28 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
 </div>
 
 <section class="res">
-  <h2>앞으로 7일 기회의 날 Top 3 <span class="tag">가상데이터 예시</span></h2>
+  <h2>원도심 5동 한눈에 보기 <span class="real">실제 데이터</span></h2>
+  <p id="townText"></p>
+  <table id="town">
+    <thead><tr><th>동</th><th>전체</th><th>음식점</th><th>카페</th><th>소매점</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p style="margin-top:8px">단위: 곳. 전체에는 숙박, 미용 같은 다른 업종도 들어 있습니다. 기준일 2026-09-30</p>
+</section>
+<section class="res">
+  <h2>남원 축제·관광·인구 <span class="real">공개 자료 요약</span></h2>
+  <div class="grid">
+    <div><h3>축제</h3><ul id="festivals"></ul></div>
+    <div><h3>관광객</h3><ul id="visitors"></ul><h3 style="margin-top:12px">인구</h3><ul id="population"></ul></div>
+  </div>
+  <p style="margin-top:8px">언론 보도와 공개 집계 페이지에서 옮긴 숫자입니다. 원자료 기관은 아래 데이터 상태 표에 있습니다.</p>
+</section>
+<section class="res">
+  <h2>앞으로 7일 기회의 날 Top 3 <span class="tag">규칙으로 계산</span></h2>
+  <p id="soon"></p>
   <ol id="days"></ol>
-  <p>신뢰도: 날씨 근거가 있으면 높음, 없으면 보통입니다. (임시 가정: 날씨 근거는 앞으로 3일까지)</p>
+  <p>신뢰도: 날씨 근거가 있으면 높음, 없으면 보통입니다.</p>
+  <p>점수: 기본 50점, 주말이나 공휴일 +20점, 축제 +20점, 맑은 예보 +10점, 비나 눈 예보 -10점. 점수 크기는 임시 가정입니다.</p>
 </section>
 <section class="res">
   <h2>행동 카드 <span class="tag">가상데이터 예시</span></h2>
@@ -112,11 +136,14 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
   </table>
   <h3 style="margin-top:14px">데이터의 한계와 임시 가정</h3>
   <ul>
-    <li>점포 수와 레이더만 실제 데이터입니다. 기준일 뒤에 문을 열거나 닫은 가게는 반영되지 않습니다.</li>
+    <li>점포 수, 레이더, 원도심 5동 표는 점포 원본 데이터로 계산합니다. 기준일 뒤에 문을 열거나 닫은 가게는 반영되지 않습니다.</li>
+    <li>원도심 5동(금동, 동충동, 도통동, 향교동, 죽항동)은 이 프로젝트에서 정한 기준입니다.</li>
     <li>동 이름만 넣으면 그 동에서 점포가 가장 많이 모인 곳을 기준으로 셉니다. 정확히 보려면 도로명주소를 넣어 주세요.</li>
     <li>거리는 직선거리입니다. 입력한 주소의 가게가 자료에 있으면 그 가게도 셉니다.</li>
     <li>음식점은 음식 업종에서 카페를 뺀 수입니다. 소매점은 소매 업종 전체입니다.</li>
-    <li>날씨와 기회의 날 점수는 가상입니다. 날씨 근거는 앞으로 3일까지만 있다고 가정합니다. 4일째부터는 날씨 근거 없음으로 표시합니다.</li>
+    <li>축제, 날씨, 관광객, 인구는 원본 파일이 아니라 공개 자료를 옮겨 적은 요약입니다.</li>
+    <li>날씨는 2026-12-28에 나온 예보이고 2027-01-01까지만 있습니다. 자동으로 새로 받지 않으며, 예보가 없는 날은 날씨 근거 없음으로 표시합니다.</li>
+    <li>기회의 날 점수는 실제 방문객 예측이 아닙니다. 공휴일은 날짜가 고정된 날만 넣어 설날, 추석, 대체공휴일은 빠져 있습니다.</li>
     <li>몰리는 시간대와 준비 사항은 업종과 평일·주말에 따라 정해 둔 예시입니다. 연동할 출처는 아직 미정입니다.</li>
     <li>쉬운 진단은 300m 안 같은 업종 비율을 500m 안 비율과 비교합니다. 차이가 3%p를 넘으면 많거나 적은 편으로 봅니다.</li>
     <li>실행·보류 선택은 저장되지 않아 새로 고치면 지워집니다.</li>
@@ -131,11 +158,6 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
 <script>
 const $ = id => document.getElementById(id);
 const BASE = new Date(); // 오늘부터 7일
-function random(text){
-  let s = 7;
-  for (const c of text) s = (s * 31 + c.charCodeAt(0)) % 2147483647;
-  return () => (s = (s * 48271) % 2147483647) / 2147483647;
-}
 const CARDS = {
   '카페': [['따뜻한 음료 세트 구성','컵, 세트 안내판','객단가 상승 기대','따뜻한 음료 세트를 준비했어요.','따뜻한 음료 세트 준비!'],
           ['바쁜 시간 미리 준비','컵·원두 재고 확인','대기 시간 단축 기대','기다림 없이 드실 수 있게 준비했어요.','기다림 없이 한 잔!'],
@@ -153,7 +175,7 @@ const PLAN = {
   '음식점': {busy:['낮 12시~1시','낮 12시~2시'], prep:'식재료 손질, 좌석 정리'},
   '소매점': {busy:['오후 4시~6시','오후 1시~4시'], prep:'인기 상품 진열, 재고 확인'}
 };
-const FORECAST_DAYS = 3; // 이 날짜까지만 날씨 근거가 있다고 가정
+const HOLIDAYS = {'01-01':'신정','03-01':'삼일절','05-05':'어린이날','06-06':'현충일','08-15':'광복절','10-03':'개천절','10-09':'한글날','12-25':'성탄절'};
 const decisions = {};    // 진단(위치+업종)별 실행/보류 선택
 let state;
 
@@ -235,6 +257,82 @@ function locate(text){
   if (!area) return {error: '남원 안의 동 이름이나 도로명주소까지 넣어 주세요. 예: 도통동'};
   return {c: busiest(dongs.get(area)), dong: area, note: `${area}에서 점포가 가장 많이 모인 곳 기준입니다. 주소를 넣으면 더 정확합니다.`};
 }
+// ---------- 축제·날씨·관광객·인구 (공개 자료 요약) ----------
+const extra = {festivals: null, weather: null, visitors: null, population: null}; // null이면 불러오지 못한 것
+async function loadExtra(){
+  await Promise.all(Object.keys(extra).map(async key => {
+    try {
+      const inline = $(key + 'Data');
+      let text;
+      if (inline) text = inline.textContent;
+      else {
+        const res = await fetch(`data/namwon_${key}.csv`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        text = await res.text();
+      }
+      const [head, ...lines] = text.replace('\uFEFF', '').trim().split(/\r?\n/).map(l => l.split(','));
+      if (!head.includes('출처URL')) throw new Error('데이터 형식이 다릅니다');
+      extra[key] = lines.map(l => Object.fromEntries(head.map((h, i) => [h, (l[i] || '').trim()])));
+    } catch { extra[key] = null; }
+  }));
+}
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const FULL = /^\d{4}-\d{2}-\d{2}$/;
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const md = s => `${+s.slice(5,7)}월 ${+s.slice(8,10)}일`;
+const datedFestivals = () => (extra.festivals || []).filter(f => FULL.test(f['시작일자']) && FULL.test(f['종료일자']));
+
+function nextDays(type){
+  return Array.from({length: 7}, (_, i) => {
+    const d = new Date(BASE.getFullYear(), BASE.getMonth(), BASE.getDate() + i + 1), key = iso(d);
+    const holiday = HOLIDAYS[key.slice(5)], rest = d.getDay() % 6 === 0 || !!holiday;
+    const fest = datedFestivals().find(f => f['시작일자'] <= key && key <= f['종료일자']);
+    const row = (extra.weather || []).find(w => w['날짜'] === key && w['구분'] === '주간예보');
+    const sky = row ? row['날씨'] : '', wet = /비|눈/.test(sky), clear = !wet && sky.startsWith('맑음');
+    const why = [`${holiday ? '공휴일(' + holiday + ')' : rest ? '주말' : '평일'} ${rest ? '+20점' : ''}`.trim()];
+    if (fest) why.push(`${esc(fest['축제명'])} +20점`);
+    why.push(row ? `예보 ${esc(sky)}, ${esc(row['최저기온_C'])}~${esc(row['최고기온_C'])}℃${wet ? ', 비·눈 -10점' : clear ? ', 맑음 +10점' : ''} (${esc(row['기준시점'])})` : '날씨 근거 없음');
+    return {time: d.getTime(), name: `${d.getMonth()+1}월 ${d.getDate()}일(${'일월화수목금토'[d.getDay()]})`,
+      score: 50 + (rest ? 20 : 0) + (fest ? 20 : 0) + (wet ? -10 : clear ? 10 : 0),
+      why: why.join(', '), busy: PLAN[type].busy[rest ? 1 : 0],
+      prep: PLAN[type].prep + (wet ? ', 우산꽂이·미끄럼 방지 매트' : ''), trust: row ? '높음' : '보통'};
+  }).sort((a, b) => b.score - a.score || a.time - b.time).slice(0, 3); // 점수가 같으면 가까운 날 먼저
+}
+function showExtra(){
+  const today = iso(BASE), lost = '<li>자료를 불러오지 못했습니다.</li>';
+  const end = iso(new Date(BASE.getFullYear(), BASE.getMonth(), BASE.getDate() + 7));
+  const dated = datedFestivals().sort((a, b) => a['시작일자'] < b['시작일자'] ? -1 : 1);
+  const coming = dated.filter(f => f['종료일자'] >= today), past = (extra.festivals || []).filter(f => !coming.includes(f));
+  const span = f => FULL.test(f['시작일자']) ? `${f['시작일자']} ~ ${f['종료일자'].slice(5)}` : `${f['시작일자']} (정확한 날짜 미확인)`;
+  const left = f => Math.round((Date.parse(f['시작일자']) - Date.parse(today)) / 864e5);
+  $('festivals').innerHTML = !extra.festivals ? lost :
+    (coming.map(f => `<li><b>${esc(f['축제명'])}</b><br>${span(f)}, ${esc(f['개최장소'])}<br><b>${left(f) > 0 ? left(f) + '일 남음' : '지금 열리는 중'}</b></li>`).join('') || '<li>날짜가 정해진 다음 축제가 자료에 없습니다.</li>')
+    + past.map(f => `<li>지난 일정: ${esc(f['축제명'])}, ${span(f)}</li>`).join('');
+  const near = coming.filter(f => f['시작일자'] <= end);
+  $('soon').textContent = !extra.festivals ? '축제 자료를 불러오지 못해 점수에 넣지 못했습니다.'
+    : near.length ? `7일 안에 만나는 축제: ${near.map(f => f['축제명']).join(', ')}`
+    : '7일 안에 열리는 축제는 자료에 없습니다.' + (coming[0] ? ` 가장 가까운 축제는 ${coming[0]['축제명']}(${md(coming[0]['시작일자'])} 시작)입니다.` : '');
+  const num = r => (+r['값']).toLocaleString('ko-KR');
+  $('visitors').innerHTML = !extra.visitors ? lost : extra.visitors // 2025년 1~11월 값은 보도끼리 맞지 않아 뺌 (data/README.md)
+    .filter(r => r['값'] !== '미확인' && r['항목'].includes('방문객') && r['기준'] !== '2025년 1~11월')
+    .map(r => `<li>${esc(r['항목'].replace('남원 방문객 수', '남원 전체'))}, ${esc(r['기준'])}: <b>${num(r)}${esc(r['단위'])}</b></li>`).join('');
+  $('population').innerHTML = !extra.population ? lost : extra.population
+    .filter(r => ['총인구', '50세 이상 인구', '65세 이상 비율'].includes(r['항목']) && r['기준일'] !== '2026-10-31')
+    .map(r => `<li>${esc(r['항목'])}, ${esc(r['기준일'])}: <b>${num(r)}${esc(r['단위'])}</b>${r['비고'].startsWith('전체의') ? ` (${esc(r['비고'])})` : ''}</li>`).join('');
+}
+
+// 원도심 5동 비교표: 진단한 동은 표시해 줌
+const OLD_TOWN = ['금동', '동충동', '도통동', '향교동', '죽항동'];
+function showTown(here){
+  const kinds = ['음식점', '카페', '소매점'], n = x => x.toLocaleString('ko-KR');
+  const count = list => [list.length, ...kinds.map(k => list.filter(IS_TYPE[k]).length)];
+  const five = stores.filter(s => OLD_TOWN.includes(s.dong));
+  const row = (name, list, cls) => `<tr class="${cls}"><td>${name}</td>${count(list).map(x => `<td>${n(x)}</td>`).join('')}</tr>`;
+  $('town').tBodies[0].innerHTML = OLD_TOWN.map(d => row(d, stores.filter(s => s.dong === d), d === here ? 'here' : '')).join('')
+    + row('5동 합계', five, 'sum') + row('남원 전체', stores, '');
+  $('townText').textContent = `남원 점포 ${n(stores.length)}곳 가운데 ${n(five.length)}곳(${(five.length / stores.length * 100).toFixed(1)}%)이 원도심 5동에 있습니다.`
+    + (OLD_TOWN.includes(here) ? ` 색으로 표시한 줄이 진단한 ${here}입니다.` : '');
+}
 function fail(message){
   $('status').textContent = message;
   document.querySelector('main').classList.add('empty');
@@ -246,13 +344,14 @@ function diagnose(){
   if (!stores) return fail('점포 데이터가 아직 없습니다. 잠시 기다려도 그대로면 인터넷을 확인하고 새로 고쳐 주세요.');
   const spot = locate(text);
   if (spot.error) return fail(spot.error);
-  const place = spot.dong, isSame = IS_TYPE[type], r = random(text + type);
+  const place = spot.dong, isSame = IS_TYPE[type];
   const shops = stores.map(s => ({...offset(spot.c, s), same: isSame(s)}))
     .map(s => ({...s, d: Math.hypot(s.x, s.y)})).filter(s => s.d <= 500);
   let svg = [60,100].map((v,i) => `<circle r="${v}" fill="none" stroke="var(--stone)"/>`).join('');
   svg += shops.sort((a,b) => a.same - b.same).map(s => `<circle cx="${(s.x/5).toFixed(1)}" cy="${(-s.y/5).toFixed(1)}" r="${s.same?2.4:1.5}" fill="var(${s.same?'--accent':'--stone'})"/>`).join('');
   svg += [60,100].map((v,i) => `<text y="${-v+(i?-3:9)}" text-anchor="middle" font-size="9" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="3" paint-order="stroke">${i?500:300}m</text>`).join('');
   $('radar').innerHTML = svg + '<path d="M0-7 7 0 0 7-7 0Z" fill="var(--ink)" stroke="var(--card)"/>';
+  showTown(spot.c.dong);
   const inDong = dongs.get(place);
   $('counts').innerHTML = [300,500].map(m => {
     const inside = shops.filter(s => s.d <= m);
@@ -260,26 +359,15 @@ function diagnose(){
   }).join('') + `<li>${place} 전체: 점포 <b>${inDong.length}곳</b>, ${type} <b>${inDong.filter(isSame).length}곳</b></li>`
     + (skipped ? `<li>위치나 업종이 빠진 점포 ${skipped}곳은 세지 않았습니다.</li>` : '');
 
-  const days = Array.from({length:7}, (_, i) => {
-    const d = new Date(BASE); d.setDate(d.getDate() + i + 1);
-    const weekend = d.getDay() % 6 === 0;
-    const forecast = ['맑음','흐림','비'][Math.floor(r()*3)];
-    const weather = i < FORECAST_DAYS ? forecast : null;
-    const score = 50 + Math.floor(r()*25) + (weekend?18:0) + (weather==='맑음'?7:0);
-    return {name: `${d.getMonth()+1}월 ${d.getDate()}일(${'일월화수목금토'[d.getDay()]})`, score,
-      why: `${weekend?'주말':'평일'}, ${weather ? '예상 날씨 '+weather : '날씨 근거 없음'}`,
-      busy: PLAN[type].busy[weekend?1:0],
-      prep: PLAN[type].prep + (weather==='비' ? ', 우산꽂이·미끄럼 방지 매트' : ''),
-      trust: weather ? '높음' : '보통'};
-  }).sort((a,b) => b.score - a.score).slice(0,3);
-  $('days').innerHTML = days.map(d => `<li><b>${d.name} · ${d.score}점</b> (가상데이터 예시)<span>이유: ${d.why} (예시)</span><span>몰리는 시간대: <b>${d.busy}</b> (예시)</span><span>준비 사항: ${d.prep} (예시)</span><span>신뢰도: <b>${d.trust}</b> (예시)</span></li>`).join('');
+  const days = nextDays(type);
+  $('days').innerHTML = days.map(d => `<li><b>${d.name} · ${d.score}점</b><span>이유: ${d.why}</span><span>몰리는 시간대: <b>${d.busy}</b> (가상데이터 예시)</span><span>준비 사항: ${d.prep} (예시)</span><span>신뢰도: <b>${d.trust}</b></span></li>`).join('');
 
   // 쉬운 진단: 300m 안 같은 업종 비율을 500m 안 비율과 비교 (실제 점포 데이터)
   const near = shops.filter(s => s.d <= 300), nearSame = near.filter(s => s.same).length;
   const gap = nearSame / near.length - shops.filter(s => s.same).length / shops.length;
   const crowd = gap > .03 ? '가까이에 몰려 있는 편입니다' : gap < -.03 ? '가까이에는 적은 편입니다' : '주변에 고르게 있는 편입니다';
   $('easyText').textContent = `같은 업종(${type})은 걸어서 갈 만한 300m 안에 ${nearSame ? nearSame + '곳으로, ' + crowd : '없습니다'}.`;
-  $('easyDay').textContent = `가장 기대되는 날은 ${days[0].name} ${days[0].busy}입니다. 전날까지 준비를 마쳐 두세요. (가상데이터 예시)`;
+  $('easyDay').textContent = `가장 기대되는 날은 ${days[0].name} ${days[0].busy}입니다. 전날까지 준비를 마쳐 두세요. (날짜는 규칙으로 계산, 시간대는 가상데이터 예시)`;
 
   state = {place, type, day: days[0].name, busy: days[0].busy};
   state.chosen = decisions[text + '|' + type] ||= {};
@@ -314,7 +402,12 @@ function showChoices(){
 }
 $('sources').innerHTML = [
   ['점포 수·레이더','소상공인시장진흥공단 상가(상권)정보 <a href="https://www.data.go.kr/data/15083033/fileData.do" style="color:inherit">공공데이터포털</a>','2026-09-30','<b>실제 데이터</b>'],
-  ...[['기회의 날','관광지 집중률·축제'],['몰리는 시간대','미정'],['날씨','기상청 단기예보'],['카드·초안','LLM API']]
+  ['축제','전국문화축제표준데이터, 남원시 발표 보도, TourAPI 공개 집계','2026-10 ~ 12','공개 자료 요약'],
+  ['날씨','기상청 예보 기반 공개 페이지','2026-12-28 예보','공개 자료 요약'],
+  ['관광객','한국관광데이터랩·남원시 발표 (언론 보도)','2021 ~ 2025','공개 자료 요약'],
+  ['인구','행정안전부 주민등록인구통계 (공개 집계)','2026-10 ~ 11','공개 자료 요약'],
+  ['기회의 날 점수','주말·공휴일·축제·예보로 화면에서 계산','오늘','규칙 계산 (가정)'],
+  ...[['몰리는 시간대','미정'],['카드·초안','LLM API']]
     .map(([a,b]) => [a, `화면 내 생성 / ${b}`, '없음 (예시)', '가상데이터'])
 ].map(row => `<tr>${row.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
 
@@ -341,7 +434,7 @@ $('promos').onclick = async e => {
   }
 };
 $('status').textContent = '점포 데이터를 불러오는 중입니다.';
-loadStores().then(diagnose).catch(() => fail('점포 데이터를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로 고쳐 주세요.'));
+Promise.all([loadStores(), loadExtra()]).then(() => { showExtra(); diagnose(); }).catch(() => fail('점포 데이터를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로 고쳐 주세요.'));
 </script>
 </body>
 </html>
