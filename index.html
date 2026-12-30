@@ -27,6 +27,9 @@ label{display:block;font-weight:700;margin-bottom:10px}
 .real{font-size:.8rem;font-weight:700;color:var(--card);background:var(--ink);border-radius:6px;padding:2px 7px;white-space:nowrap}
 main.empty .res{display:none}
 #town td:not(:first-child),#town th:not(:first-child){text-align:right}
+#rules th:first-child{width:27%}
+#rules th:nth-child(2){width:19%}
+#rules{font-size:.95rem}
 #town{font-size:.95rem;margin-top:10px}
 #town .here{background:var(--bg);box-shadow:inset 4px 0 0 var(--accent)}
 #town .here td:first-child{padding-left:10px}
@@ -154,7 +157,20 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
   <p id="soon"></p>
   <ol id="days"></ol>
   <p>신뢰도: 날씨 예보와 관광지 집중률이 모두 있으면 높음, 하나면 보통, 둘 다 없으면 낮음입니다.</p>
-  <p>점수: 기본 50점, 주말이나 공휴일 +20점, 축제 +20점, 직접 제보한 행사 +10점, 관광지 집중률이 높은 날 +10점, 맑은 예보 +10점, 비나 눈 예보 -10점. 점수 크기는 임시 가정입니다.</p>
+  <h3 style="margin-top:14px">점수를 이렇게 매깁니다</h3>
+  <table id="rules">
+    <thead><tr><th>항목</th><th>점수</th><th>이유</th></tr></thead>
+    <tbody>
+      <tr><td>기본</td><td>50점</td><td>날짜끼리 견주는 출발점</td></tr>
+      <tr><td>관광지 집중률</td><td>0~30점</td><td>한국관광공사 예측. 받은 날짜 가운데 가장 한산한 날 0점, 가장 붐비는 날 30점</td></tr>
+      <tr><td>주말·공휴일</td><td>+20점</td><td>집중률 자료가 없을 때만 더함. 집중률에 이미 주말과 공휴일의 차이가 들어 있음</td></tr>
+      <tr><td>축제</td><td>+20점</td><td>남원에 사람이 많이 모이는 날. 크기는 가정</td></tr>
+      <tr><td>직접 제보한 행사</td><td>+10점</td><td>확인 안 된 정보라 축제의 절반. 크기는 가정</td></tr>
+      <tr><td>맑은 예보</td><td>+10점</td><td>나들이하기 좋은 날. 크기는 가정</td></tr>
+      <tr><td>비나 눈 예보</td><td>-10점</td><td>걸어 다니는 손님이 줄 수 있는 날. 크기는 가정</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:8px">100점 만점이 아닙니다. 7일 가운데 어느 날을 먼저 준비할지 견주는 점수이며, 실제 손님 수와 비교해 본 적은 아직 없습니다.</p>
 </section>
 <section class="res">
   <h2>행동 카드 <span class="tag">할 일과 효과는 예시, 근거는 자료로 계산</span></h2>
@@ -167,6 +183,11 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
   <p>채널 4종: 인스타, 스레드, 네이버, 현수막</p>
   <div id="promos"></div>
   <p id="copied" role="status"></p>
+  <h3 style="margin-top:18px">AI에게 새 문구 부탁하기</h3>
+  <p>위 초안은 미리 써 둔 예시입니다. 우리 가게만의 문구가 필요하면 아래 글을 복사해 쓰시는 AI(Claude, ChatGPT 등)에 붙여 넣으세요. 대표 메뉴나 자랑거리를 적으면 더 좋아집니다. 이 화면은 AI에 연결되어 있지 않습니다.</p>
+  <div class="promo" style="margin-top:10px"><p id="ask"></p><button type="button" id="askCopy">부탁 글 복사</button></div>
+  <p id="askInfo" role="status" style="margin-top:8px"></p>
+  <p>전화번호, 손님 정보, 매출은 AI에 적지 마세요. AI가 쓴 글은 틀릴 수 있으니 올리기 전에 꼭 읽어 보세요.</p>
 </section>
 <section class="res">
   <h2>알림톡 미리보기 <span class="tag">실제로 보내지 않음</span></h2>
@@ -355,22 +376,24 @@ async function loadForecast(){
 }
 // 관광지 집중률 예측: 하루 세 번 받아 두는 파일. 없으면 점수에 넣지 않음
 const TOUR_URL = FORECAST_URL.replace('namwon_weather', 'namwon_tour');
-let tour = {live: false, days: new Map(), places: 0, average: 0, high: Infinity, fetched: ''};
+let tour = {live: false, days: new Map(), places: 0, min: 0, max: 0, fetched: ''};
 async function loadTour(){
   try {
     const res = await fetch(TOUR_URL, {signal: AbortSignal.timeout(5000)});
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const f = await res.json();
     const days = f.days.filter(d => FULL.test(d.date) && Number.isFinite(d.rate) && d.rate >= 0 && d.rate <= 100);
-    if (days.length < 7 || !days.some(d => d.date > iso(BASE))) throw new Error('쓸 수 없는 자료');
-    const rates = days.map(d => d.rate).sort((a, b) => b - a);
-    tour = {live: true, days: new Map(days.map(d => [d.date, d.rate])), places: Number(days[0].places) || 0, fetched: String(f.fetched).slice(0, 10),
-      average: Math.round(rates.reduce((a, b) => a + b, 0) / rates.length * 10) / 10, high: rates[Math.ceil(rates.length / 3) - 1]};
+    const map = new Map(days.map(d => [d.date, d.rate])), rates = days.map(d => d.rate);
+    const week = Array.from({length: 7}, (_, i) => iso(new Date(BASE.getFullYear(), BASE.getMonth(), BASE.getDate() + i + 1)));
+    if (!week.every(d => map.has(d))) throw new Error('쓸 수 없는 자료'); // 7일을 같은 기준으로 비교하려고 하루라도 빠지면 쓰지 않음
+    tour = {live: true, days: map, places: Number(days[0].places) || 0, fetched: String(f.fetched).slice(0, 10), min: Math.min(...rates), max: Math.max(...rates)};
   } catch { /* 기본값(자료 없음)을 그대로 씀 */ }
 }
+// 받은 날짜 가운데 가장 한산한 날 0점, 가장 붐비는 날 30점
+const crowdPoint = rate => tour.max > tour.min ? Math.round((rate - tour.min) / (tour.max - tour.min) * 30) : 0;
 function showTourSource(){
   $('tourNote').textContent = tour.live
-    ? `관광지 집중률은 한국관광공사가 이동통신 자료로 예측한 값입니다(${tour.fetched} 수집, 남원 관광지 ${tour.places}곳 평균). 관광지마다 가장 붐빈 때를 100으로 본 상대값이고 실제 방문객 수가 아닙니다. 받은 날짜 가운데 상위 3분의 1에 들면 +10점입니다.`
+    ? `관광지 집중률은 한국관광공사가 이동통신 자료로 예측한 값입니다(${tour.fetched} 수집, 남원 관광지 ${tour.places}곳 평균). 관광지마다 가장 붐빈 때를 100으로 본 상대값이고 실제 방문객 수가 아닙니다. 관광객 기준이라 동네 손님이 많은 가게와는 다를 수 있습니다.`
     : '관광지 집중률 예측을 아직 받지 못해 점수에 넣지 않았습니다.';
   const row = [...$('sources').rows].find(r => r.cells[0].textContent === '관광지 집중률');
   if (tour.live) [`${tour.fetched} 수집`, '실제 예측'].forEach((x, i) => row.cells[i + 2].textContent = x);
@@ -438,23 +461,23 @@ function nextDays(type, count = 3){
     const d = new Date(BASE.getFullYear(), BASE.getMonth(), BASE.getDate() + i + 1), key = iso(d);
     const holiday = (key.startsWith('2027') ? HOLIDAYS_2027 : HOLIDAYS)[key.slice(5)], rest = d.getDay() % 6 === 0 || !!holiday;
     const fest = datedFestivals().find(f => f['시작일자'] <= key && key <= f['종료일자']);
-    const crowdRate = tour.days.get(key), busyDay = crowdRate !== undefined && crowdRate >= tour.high && crowdRate > tour.average;
+    const crowdRate = tour.days.get(key), known = crowdRate !== undefined, dayPoint = known ? crowdPoint(crowdRate) : rest ? 20 : 0; // 집중률에 주말 효과가 들어 있어 둘 중 하나만 더함
     const mine = reports.filter(r => r.start <= key && key <= r.end);
     const row = forecast.days.find(w => w.date === key), wet = !!row && row.wet, clear = !!row && row.clear;
-    const why = [`${holiday ? '공휴일(' + holiday + ')' : rest ? '주말' : '평일'} ${rest ? '+20점' : ''}`.trim()];
+    const why = [`${holiday ? '공휴일(' + holiday + ')' : rest ? '주말' : '평일'} ${rest && !known ? '+20점' : ''}`.trim()];
+    if (known) why.push(`관광지 집중률 ${crowdRate} +${dayPoint}점`);
     if (fest) why.push(`${esc(fest['축제명'])} +20점`);
     if (mine.length) why.push(`${esc(mine.map(r => r.name).join(', '))} +10점 (직접 제보, 확인 안 됨)`);
-    if (crowdRate !== undefined) why.push(`관광지 집중률 ${crowdRate} (평균 ${tour.average})${busyDay ? ' +10점' : ''}`);
     if (row){
       const temp = row.min != null && row.max != null ? `, ${esc(String(row.min))}~${esc(String(row.max))}℃` : '';
       const rain = row.pop != null ? `, 강수확률 ${esc(String(row.pop))}%` : '';
       why.push(`예보 ${esc(row.text)}${temp}${rain}${wet ? ', 비·눈 -10점' : clear ? ', 맑음 +10점' : ''} (${esc(forecast.label)})`);
     } else why.push('날씨 근거 없음');
     return {time: d.getTime(), name: `${d.getMonth()+1}월 ${d.getDate()}일(${'일월화수목금토'[d.getDay()]})`,
-      score: 50 + (rest ? 20 : 0) + (fest ? 20 : 0) + (mine.length ? 10 : 0) + (busyDay ? 10 : 0) + (wet ? -10 : clear ? 10 : 0),
+      score: 50 + dayPoint + (fest ? 20 : 0) + (mine.length ? 10 : 0) + (wet ? -10 : clear ? 10 : 0),
       sky: row ? `${row.text}${row.min != null && row.max != null ? `, ${row.min}~${row.max}℃` : ''}` : '', events: [...(fest ? [fest['축제명']] : []), ...mine.map(r => r.name + '(직접 제보)')],
       why: why.join(', '), busy: PLAN[type].busy[rest ? 1 : 0],
-      prep: PLAN[type].prep + (wet ? ', 우산꽂이·미끄럼 방지 매트' : ''), trust: ['낮음', '보통', '높음'][(row ? 1 : 0) + (crowdRate !== undefined ? 1 : 0)]};
+      prep: PLAN[type].prep + (wet ? ', 우산꽂이·미끄럼 방지 매트' : ''), trust: ['낮음', '보통', '높음'][(row ? 1 : 0) + (known ? 1 : 0)]};
   }).sort((a, b) => b.score - a.score || a.time - b.time).slice(0, count); // 점수가 같으면 가까운 날 먼저
 }
 function showExtra(){
@@ -583,7 +606,7 @@ function diagnose(){
   const crowd = gap > .03 ? '가까이에 몰려 있는 편입니다' : gap < -.03 ? '가까이에는 적은 편입니다' : '주변에 고르게 있는 편입니다';
   $('easyText').textContent = `같은 업종(${type})은 걸어서 갈 만한 300m 안에 ${nearSame ? nearSame + '곳으로, ' + crowd : '없습니다'}.`;
 
-  state = {place, type, days, day: days[0].name, top: days[0]};
+  state = {place, type, days, day: days[0].name, top: days[0], store: spot.store ? spot.store.name : ''};
   state.chosen = decisions[text + '|' + type] || {}; state.key = text + '|' + type;
   // 카드마다 실제 자료에서 뽑은 근거와, 먼저 추천할 카드 하나
   const week = nextDays(type, 7), eventDay = week.filter(d => d.events.length).sort((a, b) => a.time - b.time)[0];
@@ -630,6 +653,35 @@ function pick(i){
     return box;
   }));
   $('copied').textContent = '';
+  showAsk();
+}
+// ---------- AI에게 부탁할 글 (이 화면에서 만들기만 하고 어디에도 보내지 않음) ----------
+function showAsk(){
+  const {place, type, top, busy, busyFrom, store, card} = state, own = busyFrom === '사장님이 입력';
+  $('ask').textContent = [
+    '남원에 있는 작은 가게의 홍보 문구를 써 주세요.', '',
+    '[우리 가게]',
+    ...(store ? [`- 가게 이름: ${store}`] : []),
+    `- 동네와 업종: 남원 ${place}, ${type}`,
+    '- 대표 메뉴나 상품, 자랑거리: (여기에 적어 주세요)', '',
+    '[이번에 알릴 내용]',
+    `- 준비한 일: ${CARDS[type][card][0]}`,
+    `- 손님을 맞을 날: ${top.name}`,
+    ...(top.sky ? [`- 그날 예보: ${top.sky} (바뀔 수 있음)`] : []),
+    ...(top.events.length ? [`- 그날 행사: ${top.events.map(x => x.replace('(직접 제보)', ' (사장님이 직접 넣은 정보)')).join(', ')}`] : []),
+    ...(own ? [`- 가게가 바쁜 시간: ${busy}`] : []), '',
+    '[써 줄 것]',
+    '1. 인스타: 3~4줄과 해시태그 5개',
+    '2. 스레드: 2~3줄, 말을 거는 느낌으로',
+    '3. 네이버: 제목 한 줄과 본문 5~6줄',
+    '4. 현수막: 15자 안팎 한 줄', '',
+    '[지킬 것]',
+    '- 위에 적힌 사실만 써 주세요. 할인, 가격, 행사, 메뉴, 후기, 방문객 수를 지어내지 마세요.',
+    '- 빈칸으로 남은 것은 짐작하지 말고 빼 주세요.',
+    '- "최고", "1등"처럼 확인할 수 없는 말은 쓰지 마세요.',
+    '- 쉽고 다정한 한국어로 써 주세요.'
+  ].join('\n');
+  $('askInfo').textContent = '';
 }
 // ---------- 알림톡 미리보기 (문구만 만들고 보내지 않음) ----------
 function showNotice(){
@@ -667,7 +719,7 @@ $('sources').innerHTML = [
   ['기회의 날 점수','주말·공휴일·축제·제보·집중률·예보로 화면에서 계산','오늘','규칙 계산 (가정)'],
   ['카드 근거·먼저 추천','행사, 300m 안 점포, 기회의 날로 화면에서 계산','오늘','규칙 계산 (가정)'],
   ['몰리는 시간대','사장님이 이 기기에서 고름. 고르지 않으면 예시','고른 때','직접 입력 또는 가상데이터'],
-  ...[['카드 문구·초안','LLM API']]
+  ...[['카드 문구·초안','AI 연결 없음. 부탁 글 복사만']]
     .map(([a,b]) => [a, `화면 내 생성 / ${b}`, '없음 (예시)', '가상데이터'])
 ].map(row => `<tr>${row.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
 
@@ -735,6 +787,7 @@ async function copyFrom(p, out, done){
 $('promos').onclick = e => {
   const b = e.target.closest('button'); if (b) copyFrom(b.parentElement.querySelector('p'), $('copied'), `${b.dataset.name} 초안을 복사했습니다.`);
 };
+$('askCopy').onclick = () => copyFrom($('ask'), $('askInfo'), '부탁 글을 복사했습니다. 쓰시는 AI에 붙여 넣으세요.');
 $('noticeCopy').onclick = () => copyFrom($('notice'), $('noticeInfo'), '알림 문구를 복사했습니다. 실제로 보내지는 않았습니다.');
 $('status').textContent = '점포 데이터를 불러오는 중입니다.';
 Promise.all([loadStores(), loadExtra().then(loadForecast), loadTour()]).then(() => { showExtra(); showForecastSource(); showTourSource(); showReports(); diagnose(); }).catch(() => fail('점포 데이터를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로 고쳐 주세요.'));
