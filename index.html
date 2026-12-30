@@ -31,14 +31,24 @@ main.empty .res{display:none}
 #town .here{background:var(--bg);box-shadow:inset 4px 0 0 var(--accent)}
 #town .here td:first-child{padding-left:10px}
 #town .sum td{font-weight:700;border-top:2px solid var(--ink)}
+.combo{margin:-6px 0 12px}
+#hits{margin-top:4px;max-height:300px;overflow:auto;list-style:none;padding:4px;background:var(--card);border:2px solid var(--stone);border-radius:10px}
+#hits li{padding:9px 10px;border-radius:8px;min-height:44px;line-height:1.4}
+#hits li[role=option]{cursor:pointer}
+#hits li[aria-selected=true],#hits li[role=option]:hover{background:var(--bg);box-shadow:inset 3px 0 0 var(--accent)}
+#hits small{display:block;font-size:.85rem}
+#reports li{display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}
+.plain{background:var(--card);color:var(--ink);border:2px solid var(--stone);padding:6px 14px;flex:none}
+#versions a{display:inline-block;color:inherit;padding:10px 14px 10px 0}
 #status{margin-top:8px;font-weight:700}
 svg{display:block;width:100%;max-width:420px;margin:auto}
 ul,ol{padding-left:20px}
 .three{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
 .card{display:flex;flex-direction:column;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:14px}
 .card.on{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
-.card .pick{flex:1;background:none;color:var(--ink);text-align:left;font-weight:400;padding:0}
+.card .pick{display:flex;flex-direction:column;justify-content:flex-start;flex:1;background:none;color:var(--ink);text-align:left;font-weight:400;padding:0}
 .card strong,.card span{display:block}
+.first{display:inline-block;align-self:flex-start;font-size:.8rem;font-weight:700;background:var(--accent);color:var(--on);border-radius:6px;padding:2px 8px;margin-bottom:8px}
 .choice{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .choice button{background:var(--card);color:var(--ink);border:2px solid var(--stone);padding:8px}
 .choice button[aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent)}
@@ -68,8 +78,11 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
 <section>
   <h2>가게 위치 입력</h2>
   <form id="form">
-    <label>남원 주소 또는 동 이름<input id="place" value="도통동" list="dongs" placeholder="예: 광한서로 58 또는 도통동"></label>
-    <datalist id="dongs"></datalist>
+    <label for="place">가게 이름, 남원 주소 또는 동 이름</label>
+    <div class="combo">
+      <input id="place" value="도통동" placeholder="예: 추어, 광한서로 58, 도통동" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
+      <ul id="hits" role="listbox" aria-label="후보" hidden></ul>
+    </div>
     <label>업종<select id="type"><option>카페</option><option>음식점</option><option>소매점</option></select></label>
     <button>진단하기</button>
   </form>
@@ -110,15 +123,28 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
   <p style="margin-top:8px">언론 보도와 공개 집계 페이지에서 옮긴 숫자입니다. 원자료 기관은 아래 데이터 상태 표에 있습니다.</p>
 </section>
 <section class="res">
+  <h2>동네 행사 제보 <span class="tag">직접 입력, 확인 안 된 정보</span></h2>
+  <p>자료에 없는 작은 행사를 넣으면 기회의 날 점수에 반영합니다. 이 기기의 브라우저에만 저장되고 다른 사람에게는 보이지 않습니다. 전화번호나 개인 이름은 적지 마세요.</p>
+  <form id="reportForm" class="grid" style="margin-top:10px" novalidate>
+    <label>행사 이름<input id="rName" maxlength="40" placeholder="예: 공설시장 새해맞이 행사"></label>
+    <label>장소 (안 적어도 됩니다)<input id="rPlace" maxlength="40" placeholder="예: 춘향골공설시장"></label>
+    <label>시작일<input id="rStart" type="date"></label>
+    <label>마지막 날 (하루면 비워 두세요)<input id="rEnd" type="date"></label>
+    <div><button>행사 추가</button></div>
+  </form>
+  <p id="rStatus" role="status" style="margin-top:8px;font-weight:700"></p>
+  <ul id="reports" style="list-style:none;padding:0"></ul>
+</section>
+<section class="res">
   <h2>앞으로 7일 기회의 날 Top 3 <span class="tag">규칙으로 계산</span></h2>
   <p id="soon"></p>
   <ol id="days"></ol>
   <p>신뢰도: 날씨 근거가 있으면 높음, 없으면 보통입니다.</p>
-  <p>점수: 기본 50점, 주말이나 공휴일 +20점, 축제 +20점, 맑은 예보 +10점, 비나 눈 예보 -10점. 점수 크기는 임시 가정입니다.</p>
+  <p>점수: 기본 50점, 주말이나 공휴일 +20점, 축제 +20점, 직접 제보한 행사 +10점, 맑은 예보 +10점, 비나 눈 예보 -10점. 점수 크기는 임시 가정입니다.</p>
 </section>
 <section class="res">
-  <h2>행동 카드 <span class="tag">가상데이터 예시</span></h2>
-  <p>카드를 누르면 아래 홍보 초안이 바뀝니다. 할 일은 실행, 나중에 볼 일은 보류를 누르세요.</p>
+  <h2>행동 카드 <span class="tag">할 일과 효과는 예시, 근거는 자료로 계산</span></h2>
+  <p>카드를 누르면 아래 홍보 초안이 바뀝니다. 할 일은 실행, 나중에 볼 일은 보류를 누르세요. "먼저 추천"은 행사, 같은 업종 수, 기회의 날을 보고 규칙으로 고릅니다.</p>
   <p id="tally" role="status" style="font-weight:700;margin-bottom:8px"></p>
   <div class="three" id="cards"></div>
 </section>
@@ -127,6 +153,12 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
   <p>채널 4종: 인스타, 스레드, 네이버, 현수막</p>
   <div id="promos"></div>
   <p id="copied" role="status"></p>
+</section>
+<section class="res">
+  <h2>알림톡 미리보기 <span class="tag">실제로 보내지 않음</span></h2>
+  <p>사장님께 이런 문구가 간다고 보여 주는 화면입니다. 전화번호를 받지 않고 발송 기능도 없습니다. 행동 카드에서 실행이나 보류를 누르면 문구가 바뀝니다.</p>
+  <div class="promo" style="max-width:420px;margin-top:10px"><p id="notice"></p><button type="button" id="noticeCopy">문구 복사</button></div>
+  <p id="noticeInfo" role="status" style="margin-top:8px"></p>
 </section>
 <section>
   <h2>데이터 상태</h2>
@@ -146,13 +178,16 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
     <li>기회의 날 점수는 실제 방문객 예측이 아닙니다. 공휴일은 날짜가 고정된 날만 넣어 설날, 추석, 대체공휴일은 빠져 있습니다.</li>
     <li>몰리는 시간대와 준비 사항은 업종과 평일·주말에 따라 정해 둔 예시입니다. 연동할 출처는 아직 미정입니다.</li>
     <li>쉬운 진단은 300m 안 같은 업종 비율을 500m 안 비율과 비교합니다. 차이가 3%p를 넘으면 많거나 적은 편으로 봅니다.</li>
-    <li>실행·보류 선택은 저장되지 않아 새로 고치면 지워집니다.</li>
+    <li>행동 카드의 할 일과 예상 효과, 홍보 초안은 미리 써 둔 예시입니다. 카드의 근거와 "먼저 추천"은 자료로 계산합니다.</li>
+    <li>실행·보류 선택과 행사 제보는 이 기기의 브라우저에만 저장됩니다. <button type="button" class="plain" id="wipe" style="min-height:40px;padding:2px 12px">저장한 내용 모두 지우기</button> <span id="wiped" role="status"></span></li>
   </ul>
 </section>
 <section>
   <h2>프로젝트 소개</h2>
   <p>오작교는 칠월칠석에 까마귀와 까치가 견우와 직녀를 만나게 해 주려고 놓은 다리입니다. 남원 광한루원에는 그 이름을 딴 돌다리가 있습니다.</p>
   <p>남원 오작교 프로젝트는 관광 유동과 골목상권을 이어, 점주가 이번 주에 할 일을 알려 주는 AI 상권 비서를 목표로 합니다.</p>
+  <h3 style="margin-top:14px">이전 버전 보기</h3>
+  <p id="versions"><a href="v1.html">1차 소개 화면</a> <a href="v2.html">2차 상권 레이더</a> <a href="v3.html">3차 쉬운 진단</a> <a href="v4.html">4차 실제 점포</a> <a href="v5.html">5차 원도심 5동</a></p>
 </section>
 </main>
 <script>
@@ -176,7 +211,7 @@ const PLAN = {
   '소매점': {busy:['오후 4시~6시','오후 1시~4시'], prep:'인기 상품 진열, 재고 확인'}
 };
 const HOLIDAYS = {'01-01':'신정','03-01':'삼일절','05-05':'어린이날','06-06':'현충일','08-15':'광복절','10-03':'개천절','10-09':'한글날','12-25':'성탄절'};
-const decisions = {};    // 진단(위치+업종)별 실행/보류 선택
+let decisions = {};      // 진단(위치+업종)별 실행/보류 선택. 이 기기에 저장
 let state;
 
 // ---------- 실제 점포 데이터 ----------
@@ -189,6 +224,7 @@ const IS_TYPE = {
 let stores = null, skipped = 0;
 const roads = new Map(), dongs = new Map(); // 도로명 → 건물번호별 점포, 동 이름 → 점포
 
+const plain = s => s.normalize('NFC').toLowerCase().replace(/[\s().,·&'"-]/g, ''); // 띄어쓰기와 기호를 무시하고 비교
 async function loadStores(){
   const inline = $('storeData'); // 파일 하나짜리 시연본에만 들어 있음
   let text;
@@ -202,9 +238,11 @@ async function loadStores(){
   if (!head.replace('\uFEFF', '').startsWith('상권업종대분류명,')) throw new Error('데이터 형식이 다릅니다');
   const list = [];
   for (const line of lines){
-    const [big, mid, small, dong, legal, addr, lon, lat] = line.split(',');
+    const [big, mid, small, dong, legal, addr, lon, lat, name = '', branch = ''] = line.split(',');
     if (!big || !dong || !(+lon) || !(+lat)){ skipped++; continue; } // 누락 행은 세지 않고 개수만 알림
-    const s = {big, small, dong, legal, addr, lon: +lon, lat: +lat};
+    const full = (name + (branch ? ' ' + branch : '')).trim();
+    const s = {big, small, dong, legal, addr, lon: +lon, lat: +lat, name: full === '업소명없음' ? '' : full};
+    s.key = plain(s.name);
     list.push(s);
     const m = addr.match(/(\S+(?:로|길)) (\d+(?:-\d+)?)$/);
     if (m){
@@ -216,7 +254,6 @@ async function loadStores(){
   for (const s of list) (dongs.get(s.dong) || dongs.set(s.dong, []).get(s.dong)).push(s);
   const admin = new Set(dongs.keys());
   for (const s of list) if (!admin.has(s.legal)) (dongs.get(s.legal) || dongs.set(s.legal, []).get(s.legal)).push(s);
-  $('dongs').innerHTML = [...admin].sort().map(d => `<option value="${d}">`).join('');
   stores = list;
 }
 // 위도·경도 차이를 동쪽·북쪽 거리(m)로 바꿈
@@ -235,10 +272,10 @@ function busiest(list){
 }
 // 입력한 글자를 남원 안의 위치로 바꿈. 못 찾으면 {error}
 function locate(text){
-  const none = {error: `"${text}"에 맞는 위치를 남원 자료에서 찾지 못했습니다. 도통동 같은 동 이름이나 광한서로 58 같은 도로명주소를 넣어 주세요.`};
+  const none = {none: true, error: `"${text}"에 맞는 가게나 위치를 남원 자료에서 찾지 못했습니다. 가게 이름 일부, 도통동 같은 동 이름, 광한서로 58 같은 도로명주소를 넣어 주세요.`};
   const words = text.replace(/[,()]/g, ' ').replace(/([가-힣\d]+(?:로|길))\s*(\d+(?:-\d+)?)(?=\s|$|번지)/g, '$1 $2').trim().split(/\s+/);
   const skip = /^(전북특별자치도|전라북도|전북|남원시|남원)$/;
-  let area = null;
+  let area = null, extraWord = false;
   for (let i = 0; i < words.length; i++){
     const w = words[i];
     if (roads.has(w)){
@@ -253,9 +290,10 @@ function locate(text){
     if (name){ area = area || name; continue; }
     if (skip.test(w)) continue;
     if (/(로|길)$/.test(w) || !area) return none; // 남원 자료에 없는 도로나 지역
+    extraWord = true;
   }
   if (!area) return {error: '남원 안의 동 이름이나 도로명주소까지 넣어 주세요. 예: 도통동'};
-  return {c: busiest(dongs.get(area)), dong: area, note: `${area}에서 점포가 가장 많이 모인 곳 기준입니다. 주소를 넣으면 더 정확합니다.`};
+  return {extraWord, c: busiest(dongs.get(area)), dong: area, note: `${area}에서 점포가 가장 많이 모인 곳 기준입니다. 주소를 넣으면 더 정확합니다.`};
 }
 // ---------- 축제·날씨·관광객·인구 (공개 자료 요약) ----------
 const extra = {festivals: null, weather: null, visitors: null, population: null}; // null이면 불러오지 못한 것
@@ -307,26 +345,68 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-$
 const FULL = /^\d{4}-\d{2}-\d{2}$/;
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const md = s => `${+s.slice(5,7)}월 ${+s.slice(8,10)}일`;
+// ---------- 이 기기에만 저장 (저장이 막힌 브라우저에서도 화면은 작동) ----------
+const memory = {};
+const load = (key, empty) => { try { return JSON.parse(localStorage.getItem('ojakgyo-' + key)) ?? empty; } catch { return memory[key] ?? empty; } };
+function save(key, value){
+  memory[key] = value;
+  try { localStorage.setItem('ojakgyo-' + key, JSON.stringify(value)); return true; } catch { return false; }
+}
+// ---------- 행사 제보 ----------
+const isReport = r => r && typeof r.name === 'string' && FULL.test(r.start) && FULL.test(r.end);
+let reports = [].concat(load('reports', [])).filter(isReport);
+{
+  const kept = load('decisions', {}), ok = v => v && typeof v === 'object' && !Array.isArray(v);
+  if (ok(kept)) for (const [k, v] of Object.entries(kept)) if (ok(v)) decisions[k] = Object.fromEntries(Object.entries(v).filter(([i, x]) => /^[012]$/.test(i) && (x === '실행' || x === '보류')));
+}
+const span2 = r => r.start === r.end ? r.start : `${r.start} ~ ${r.end}`;
+function showReports(){
+  reports.sort((a, b) => a.start < b.start ? -1 : 1);
+  $('reports').innerHTML = reports.map((r, i) => `<li><span><b>${esc(r.name)}</b><br>${esc(span2(r))}${r.place ? ', ' + esc(r.place) : ''}${r.end < iso(BASE) ? ' (지난 행사)' : ''}</span><button type="button" class="plain" data-i="${i}" aria-label="${esc(r.name)} 삭제">삭제</button></li>`).join('');
+}
+function changeReports(message){
+  const kept = save('reports', reports);
+  showReports();
+  $('rStatus').textContent = message + (kept ? '' : ' 이 브라우저에서는 저장이 막혀 있어 새로 고치면 지워집니다.');
+  if (!document.querySelector('main').classList.contains('empty')) diagnose();
+}
+function addReport(e){
+  e.preventDefault();
+  const name = $('rName').value.trim(), start = $('rStart').value, end = $('rEnd').value || start, say = m => $('rStatus').textContent = m;
+  if (!name) return say('행사 이름을 입력해 주세요.');
+  if (!FULL.test(start)) return say('시작일을 골라 주세요.');
+  if (end < start) return say('마지막 날이 시작일보다 빠릅니다. 날짜를 다시 확인해 주세요.');
+  if (end < iso(BASE)) return say('이미 지난 행사입니다. 날짜를 다시 확인해 주세요.');
+  if (/\d{2,4}[-. ]?\d{3,4}[-. ]?\d{4}/.test(name + ' ' + $('rPlace').value)) return say('전화번호로 보이는 숫자가 있습니다. 빼고 다시 넣어 주세요.');
+  if (reports.some(r => r.name === name && r.start === start)) return say('이미 넣은 행사입니다.');
+  if (reports.length >= 30) return say('30개까지 넣을 수 있습니다. 지난 행사를 삭제해 주세요.');
+  reports.push({name, place: $('rPlace').value.trim(), start, end});
+  $('reportForm').reset();
+  changeReports(`"${name}" 행사를 추가했습니다.`);
+}
 const datedFestivals = () => (extra.festivals || []).filter(f => FULL.test(f['시작일자']) && FULL.test(f['종료일자']));
 
-function nextDays(type){
+function nextDays(type, count = 3){
   return Array.from({length: 7}, (_, i) => {
     const d = new Date(BASE.getFullYear(), BASE.getMonth(), BASE.getDate() + i + 1), key = iso(d);
     const holiday = HOLIDAYS[key.slice(5)], rest = d.getDay() % 6 === 0 || !!holiday;
     const fest = datedFestivals().find(f => f['시작일자'] <= key && key <= f['종료일자']);
+    const mine = reports.filter(r => r.start <= key && key <= r.end);
     const row = forecast.days.find(w => w.date === key), wet = !!row && row.wet, clear = !!row && row.clear;
     const why = [`${holiday ? '공휴일(' + holiday + ')' : rest ? '주말' : '평일'} ${rest ? '+20점' : ''}`.trim()];
     if (fest) why.push(`${esc(fest['축제명'])} +20점`);
+    if (mine.length) why.push(`${esc(mine.map(r => r.name).join(', '))} +10점 (직접 제보, 확인 안 됨)`);
     if (row){
       const temp = row.min != null && row.max != null ? `, ${esc(String(row.min))}~${esc(String(row.max))}℃` : '';
       const rain = row.pop != null ? `, 강수확률 ${esc(String(row.pop))}%` : '';
       why.push(`예보 ${esc(row.text)}${temp}${rain}${wet ? ', 비·눈 -10점' : clear ? ', 맑음 +10점' : ''} (${esc(forecast.label)})`);
     } else why.push('날씨 근거 없음');
     return {time: d.getTime(), name: `${d.getMonth()+1}월 ${d.getDate()}일(${'일월화수목금토'[d.getDay()]})`,
-      score: 50 + (rest ? 20 : 0) + (fest ? 20 : 0) + (wet ? -10 : clear ? 10 : 0),
+      score: 50 + (rest ? 20 : 0) + (fest ? 20 : 0) + (mine.length ? 10 : 0) + (wet ? -10 : clear ? 10 : 0),
+      sky: row ? `${row.text}${row.min != null && row.max != null ? `, ${row.min}~${row.max}℃` : ''}` : '', events: [...(fest ? [fest['축제명']] : []), ...mine.map(r => r.name + '(직접 제보)')],
       why: why.join(', '), busy: PLAN[type].busy[rest ? 1 : 0],
       prep: PLAN[type].prep + (wet ? ', 우산꽂이·미끄럼 방지 매트' : ''), trust: row ? '높음' : '보통'};
-  }).sort((a, b) => b.score - a.score || a.time - b.time).slice(0, 3); // 점수가 같으면 가까운 날 먼저
+  }).sort((a, b) => b.score - a.score || a.time - b.time).slice(0, count); // 점수가 같으면 가까운 날 먼저
 }
 function showExtra(){
   const today = iso(BASE), lost = '<li>자료를 불러오지 못했습니다.</li>';
@@ -363,6 +443,56 @@ function showTown(here){
   $('townText').textContent = `남원 점포 ${n(stores.length)}곳 가운데 ${n(five.length)}곳(${(five.length / stores.length * 100).toFixed(1)}%)이 원도심 5동에 있습니다.`
     + (OLD_TOWN.includes(here) ? ` 색으로 표시한 줄이 진단한 ${here}입니다.` : '');
 }
+// ---------- 가게명 부분 검색 ----------
+const MAX_HITS = 8;
+let picked = null, hits = [], active = -1; // picked: 후보에서 고른 가게
+function searchStores(text){
+  const q = plain(text);
+  if (q.length < 2 || !stores) return [];
+  const seen = new Set();
+  return stores.filter(s => s.key.includes(q) && !seen.has(s.key + s.addr) && seen.add(s.key + s.addr))
+    .sort((a, b) => (b.key.startsWith(q) - a.key.startsWith(q)) || a.key.length - b.key.length || a.name.localeCompare(b.name, 'ko'));
+}
+const shortAddr = s => s.addr.replace('전북특별자치도 남원시 ', '');
+const storeText = s => `${s.name} (${shortAddr(s)})`;
+const storeSpot = s => ({c: s, dong: s.dong, note: `${s.name}(${shortAddr(s)}) 기준입니다.`});
+function closeHits(){
+  $('hits').hidden = true; active = -1;
+  $('place').setAttribute('aria-expanded', 'false'); $('place').removeAttribute('aria-activedescendant');
+}
+function openHits(text){
+  const q = plain(text), found = searchStores(text);
+  const areas = q && stores ? [...new Set(stores.map(s => s.dong))].filter(d => d.startsWith(q)).sort() : [];
+  hits = [...areas.map(dong => ({dong})), ...found.slice(0, MAX_HITS).map(store => ({store}))];
+  if (!hits.length) return closeHits();
+  $('hits').innerHTML = hits.map((h, i) => `<li role="option" id="hit${i}" data-i="${i}" aria-selected="false">${h.dong ? `<b>${esc(h.dong)}</b><small>동네 전체</small>` : `<b>${esc(h.store.name)}</b><small>${esc(h.store.small)}, ${esc(shortAddr(h.store))}</small>`}</li>`).join('')
+    + (found.length > MAX_HITS ? `<li role="presentation"><small>이름이 맞는 가게가 ${found.length - MAX_HITS}곳 더 있습니다. 이름을 더 넣어 주세요.</small></li>` : '');
+  active = -1; $('hits').hidden = false; $('place').setAttribute('aria-expanded', 'true');
+}
+function mark(i){
+  active = (i + hits.length) % hits.length;
+  [...$('hits').querySelectorAll('[role=option]')].forEach((li, n) => { li.setAttribute('aria-selected', n === active); if (n === active) li.scrollIntoView({block: 'nearest'}); });
+  $('place').setAttribute('aria-activedescendant', 'hit' + active);
+}
+function choose(i){
+  const {dong, store} = hits[i];
+  if (dong){ picked = null; $('place').value = dong; }
+  else {
+    $('place').value = storeText(store); picked = {text: storeText(store), store};
+    const type = Object.keys(IS_TYPE).find(k => IS_TYPE[k](store)); // 가게 업종에 맞춰 업종도 바꿔 줌
+    if (type) $('type').value = type;
+  }
+  closeHits(); diagnose();
+}
+function findSpot(text){
+  if (picked && picked.text === text) return storeSpot(picked.store);
+  const spot = locate(text);
+  if (!spot.none && !spot.extraWord) return spot;
+  const found = searchStores(text);
+  if (found.length === 1) return storeSpot(found[0]);
+  if (found.length) return {choose: true, error: `이름에 "${text}" 글자가 들어간 가게가 ${found.length}곳입니다. 목록에서 골라 주세요.`};
+  return spot;
+}
 function fail(message){
   $('status').textContent = message;
   document.querySelector('main').classList.add('empty');
@@ -370,9 +500,10 @@ function fail(message){
 
 function diagnose(){
   const text = $('place').value.trim(), type = $('type').value;
-  if (!text) return fail('주소나 동 이름을 입력해 주세요.');
+  if (!text) return fail('가게 이름, 주소나 동 이름을 입력해 주세요.');
   if (!stores) return fail('점포 데이터가 아직 없습니다. 잠시 기다려도 그대로면 인터넷을 확인하고 새로 고쳐 주세요.');
-  const spot = locate(text);
+  const spot = findSpot(text);
+  if (spot.choose) openHits(text); else closeHits();
   if (spot.error) return fail(spot.error);
   const place = spot.dong, isSame = IS_TYPE[type];
   const shops = stores.map(s => ({...offset(spot.c, s), same: isSame(s)}))
@@ -399,10 +530,18 @@ function diagnose(){
   $('easyText').textContent = `같은 업종(${type})은 걸어서 갈 만한 300m 안에 ${nearSame ? nearSame + '곳으로, ' + crowd : '없습니다'}.`;
   $('easyDay').textContent = `가장 기대되는 날은 ${days[0].name} ${days[0].busy}입니다. 전날까지 준비를 마쳐 두세요. (날짜는 규칙으로 계산, 시간대는 가상데이터 예시)`;
 
-  state = {place, type, day: days[0].name, busy: days[0].busy};
-  state.chosen = decisions[text + '|' + type] ||= {};
-  $('cards').innerHTML = CARDS[type].map((c,i) => `<div class="card" data-i="${i}"><button type="button" class="pick" aria-pressed="false"><strong>오늘 할 일: ${c[0]}</strong><span>준비물: ${c[1]}</span><span>예상 효과: ${c[2]} (예시)</span></button><div class="choice" role="group" aria-label="${c[0]} 결정"><button type="button" class="go" data-v="실행">실행</button><button type="button" class="hold" data-v="보류">보류</button></div></div>`).join('');
-  pick(0); showChoices();
+  state = {place, type, day: days[0].name, busy: days[0].busy, top: days[0]};
+  state.chosen = decisions[text + '|' + type] || {}; state.key = text + '|' + type;
+  // 카드마다 실제 자료에서 뽑은 근거와, 먼저 추천할 카드 하나
+  const week = nextDays(type, 7), eventDay = week.filter(d => d.events.length).sort((a, b) => a.time - b.time)[0];
+  const grounds = [
+    `300m 안 ${type} ${nearSame}곳${nearSame ? ', ' + crowd : ''}`,
+    `${days[0].name}이 ${days[0].score}점으로 가장 높음`,
+    eventDay ? `${eventDay.name} ${eventDay.events[0]}` : '7일 안에 등록된 행사 없음'
+  ];
+  const first = eventDay ? 2 : gap > .03 ? 0 : 1;
+  $('cards').innerHTML = CARDS[type].map((c,i) => `<div class="card" data-i="${i}">${i === first ? '<span class="first">먼저 추천</span>' : ''}<button type="button" class="pick" aria-pressed="false"><strong>오늘 할 일: ${c[0]}</strong><span>근거: ${esc(grounds[i])}</span><span>준비물: ${c[1]}</span><span>예상 효과: ${c[2]} (예시)</span></button><div class="choice" role="group" aria-label="${c[0]} 결정"><button type="button" class="go" data-v="실행">실행</button><button type="button" class="hold" data-v="보류">보류</button></div></div>`).join('');
+  pick(first); showChoices();
   document.querySelector('main').classList.remove('empty');
   $('status').textContent = `${place} ${type} 진단 결과입니다. ${spot.note}`;
 }
@@ -425,7 +564,27 @@ function pick(i){
   }));
   $('copied').textContent = '';
 }
+// ---------- 알림톡 미리보기 (문구만 만들고 보내지 않음) ----------
+function showNotice(){
+  const {place, type, top, chosen} = state;
+  const pickBy = v => CARDS[type].filter((c, i) => chosen[i] === v).map(c => c[0]);
+  const go = pickBy('실행'), hold = pickBy('보류');
+  $('notice').textContent = [
+    '[남원 오작교] 이번 주 장사 준비 알림', '',
+    `${place} ${type} 사장님, 안녕하세요.`, '',
+    `■ 가장 기대되는 날: ${top.name}`,
+    `- 예보: ${top.sky || '아직 없음'}`,
+    ...(top.events.length ? [`- 행사: ${top.events.join(', ')}`] : []),
+    `- 몰리는 시간대: ${top.busy} (예시)`,
+    `- 준비: ${top.prep}`, '',
+    ...(go.length ? ['■ 실행하기로 한 일', ...go.map(x => '- ' + x)] : ['■ 실행하기로 한 일이 아직 없습니다.']),
+    ...(hold.length ? ['', '■ 보류한 일', ...hold.map(x => '- ' + x)] : []), '',
+    '참고용 안내입니다. 최종 결정은 사장님이 하시면 됩니다.'
+  ].join('\n');
+  $('noticeInfo').textContent = `글자 수 ${[...$('notice').textContent].length}자. 미리보기만 하고 보내지 않습니다.`;
+}
 function showChoices(){
+  showNotice();
   const v = Object.values(state.chosen), go = v.filter(x => x === '실행').length, hold = v.filter(x => x === '보류').length;
   $('tally').textContent = `실행 ${go}개 · 보류 ${hold}개 · 미정 ${3 - go - hold}개`;
   document.querySelectorAll('.choice button').forEach(b => b.setAttribute('aria-pressed', state.chosen[b.closest('.card').dataset.i] === b.dataset.v));
@@ -436,35 +595,70 @@ $('sources').innerHTML = [
   ['날씨','기상청 예보 기반 공개 페이지','2026-12-28 예보','공개 자료 요약'],
   ['관광객','한국관광데이터랩·남원시 발표 (언론 보도)','2021 ~ 2025','공개 자료 요약'],
   ['인구','행정안전부 주민등록인구통계 (공개 집계)','2026-10 ~ 11','공개 자료 요약'],
-  ['기회의 날 점수','주말·공휴일·축제·예보로 화면에서 계산','오늘','규칙 계산 (가정)'],
-  ...[['몰리는 시간대','미정'],['카드·초안','LLM API']]
+  ['동네 행사 제보','이 기기에서 직접 입력','입력한 때','확인 안 된 정보'],
+  ['기회의 날 점수','주말·공휴일·축제·제보·예보로 화면에서 계산','오늘','규칙 계산 (가정)'],
+  ['카드 근거·먼저 추천','행사, 300m 안 점포, 기회의 날로 화면에서 계산','오늘','규칙 계산 (가정)'],
+  ...[['몰리는 시간대','미정'],['카드 문구·초안','LLM API']]
     .map(([a,b]) => [a, `화면 내 생성 / ${b}`, '없음 (예시)', '가상데이터'])
 ].map(row => `<tr>${row.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
 
 $('start').onclick = () => $('welcome').textContent = '환영합니다! 남원 오작교에서 새로운 인연을 만나 보세요.';
+let wipeTimer;
+$('wipe').onclick = () => { // 실수로 지우지 않게 두 번 눌러야 지움
+  if (!wipeTimer){
+    $('wipe').textContent = '한 번 더 누르면 지웁니다';
+    wipeTimer = setTimeout(() => { wipeTimer = 0; $('wipe').textContent = '저장한 내용 모두 지우기'; }, 5000);
+    return;
+  }
+  clearTimeout(wipeTimer); wipeTimer = 0; $('wipe').textContent = '저장한 내용 모두 지우기';
+  decisions = {}; reports = [];
+  for (const key of ['decisions', 'reports']){ delete memory[key]; try { localStorage.removeItem('ojakgyo-' + key); } catch {} }
+  showReports(); if (!document.querySelector('main').classList.contains('empty')) diagnose();
+  $('wiped').textContent = '지웠습니다.';
+};
+$('reportForm').onsubmit = addReport;
+$('reports').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const [gone] = reports.splice(+b.dataset.i, 1);
+  changeReports(`"${gone.name}" 행사를 삭제했습니다.`);
+};
 $('form').onsubmit = e => { e.preventDefault(); diagnose(); };
+$('place').oninput = e => { picked = null; openHits(e.target.value); };
+$('place').onkeydown = e => {
+  if ($('hits').hidden || e.isComposing) return;
+  if (e.key === 'ArrowDown'){ e.preventDefault(); mark(active + 1); }
+  else if (e.key === 'ArrowUp'){ e.preventDefault(); mark(active < 0 ? hits.length - 1 : active - 1); }
+  else if (e.key === 'Enter' && active >= 0){ e.preventDefault(); choose(active); }
+  else if (e.key === 'Escape') closeHits();
+};
+$('hits').onclick = e => { const li = e.target.closest('[data-i]'); if (li) choose(+li.dataset.i); };
+document.addEventListener('click', e => { if (!e.target.closest('.combo') && !e.target.closest('#form button')) closeHits(); });
 $('cards').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const i = +b.closest('.card').dataset.i;
   if (b.dataset.v){
     if (state.chosen[i] === b.dataset.v) delete state.chosen[i]; else state.chosen[i] = b.dataset.v;
+    decisions[state.key] = state.chosen; if (!Object.keys(state.chosen).length) delete decisions[state.key];
+    save('decisions', decisions);
     showChoices();
     if (state.chosen[i] !== '실행') return;
   }
   pick(i);
 };
-$('promos').onclick = async e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const p = b.parentElement.querySelector('p'), done = `${b.dataset.name} 초안을 복사했습니다.`;
-  try { await navigator.clipboard.writeText(p.textContent); $('copied').textContent = done; }
+async function copyFrom(p, out, done){
+  try { await navigator.clipboard.writeText(p.textContent); out.textContent = done; }
   catch {
     const range = document.createRange(); range.selectNodeContents(p);
     getSelection().removeAllRanges(); getSelection().addRange(range);
-    $('copied').textContent = document.execCommand('copy') ? done : '글이 선택되었습니다. 직접 복사해 주세요.';
+    out.textContent = document.execCommand('copy') ? done : '글이 선택되었습니다. 직접 복사해 주세요.';
   }
+}
+$('promos').onclick = e => {
+  const b = e.target.closest('button'); if (b) copyFrom(b.parentElement.querySelector('p'), $('copied'), `${b.dataset.name} 초안을 복사했습니다.`);
 };
+$('noticeCopy').onclick = () => copyFrom($('notice'), $('noticeInfo'), '알림 문구를 복사했습니다. 실제로 보내지는 않았습니다.');
 $('status').textContent = '점포 데이터를 불러오는 중입니다.';
-Promise.all([loadStores(), loadExtra().then(loadForecast)]).then(() => { showExtra(); showForecastSource(); diagnose(); }).catch(() => fail('점포 데이터를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로 고쳐 주세요.'));
+Promise.all([loadStores(), loadExtra().then(loadForecast)]).then(() => { showExtra(); showForecastSource(); showReports(); diagnose(); }).catch(() => fail('점포 데이터를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로 고쳐 주세요.'));
 </script>
 </body>
 </html>
