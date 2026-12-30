@@ -152,6 +152,12 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
   <div id="promos"></div>
   <p id="copied" role="status"></p>
 </section>
+<section class="res">
+  <h2>알림톡 미리보기 <span class="tag">실제로 보내지 않음</span></h2>
+  <p>사장님께 이런 문구가 간다고 보여 주는 화면입니다. 전화번호를 받지 않고 발송 기능도 없습니다. 행동 카드에서 실행이나 보류를 누르면 문구가 바뀝니다.</p>
+  <div class="promo" style="max-width:420px;margin-top:10px"><p id="notice"></p><button type="button" id="noticeCopy">문구 복사</button></div>
+  <p id="noticeInfo" role="status" style="margin-top:8px"></p>
+</section>
 <section>
   <h2>데이터 상태</h2>
   <table>
@@ -388,6 +394,7 @@ function nextDays(type){
     } else why.push('날씨 근거 없음');
     return {time: d.getTime(), name: `${d.getMonth()+1}월 ${d.getDate()}일(${'일월화수목금토'[d.getDay()]})`,
       score: 50 + (rest ? 20 : 0) + (fest ? 20 : 0) + (mine.length ? 10 : 0) + (wet ? -10 : clear ? 10 : 0),
+      sky: row ? `${row.text}${row.min != null && row.max != null ? `, ${row.min}~${row.max}℃` : ''}` : '', events: [...(fest ? [fest['축제명']] : []), ...mine.map(r => r.name + '(직접 제보)')],
       why: why.join(', '), busy: PLAN[type].busy[rest ? 1 : 0],
       prep: PLAN[type].prep + (wet ? ', 우산꽂이·미끄럼 방지 매트' : ''), trust: row ? '높음' : '보통'};
   }).sort((a, b) => b.score - a.score || a.time - b.time).slice(0, 3); // 점수가 같으면 가까운 날 먼저
@@ -514,7 +521,7 @@ function diagnose(){
   $('easyText').textContent = `같은 업종(${type})은 걸어서 갈 만한 300m 안에 ${nearSame ? nearSame + '곳으로, ' + crowd : '없습니다'}.`;
   $('easyDay').textContent = `가장 기대되는 날은 ${days[0].name} ${days[0].busy}입니다. 전날까지 준비를 마쳐 두세요. (날짜는 규칙으로 계산, 시간대는 가상데이터 예시)`;
 
-  state = {place, type, day: days[0].name, busy: days[0].busy};
+  state = {place, type, day: days[0].name, busy: days[0].busy, top: days[0]};
   state.chosen = decisions[text + '|' + type] ||= {};
   $('cards').innerHTML = CARDS[type].map((c,i) => `<div class="card" data-i="${i}"><button type="button" class="pick" aria-pressed="false"><strong>오늘 할 일: ${c[0]}</strong><span>준비물: ${c[1]}</span><span>예상 효과: ${c[2]} (예시)</span></button><div class="choice" role="group" aria-label="${c[0]} 결정"><button type="button" class="go" data-v="실행">실행</button><button type="button" class="hold" data-v="보류">보류</button></div></div>`).join('');
   pick(0); showChoices();
@@ -540,7 +547,27 @@ function pick(i){
   }));
   $('copied').textContent = '';
 }
+// ---------- 알림톡 미리보기 (문구만 만들고 보내지 않음) ----------
+function showNotice(){
+  const {place, type, top, chosen} = state;
+  const pickBy = v => CARDS[type].filter((c, i) => chosen[i] === v).map(c => c[0]);
+  const go = pickBy('실행'), hold = pickBy('보류');
+  $('notice').textContent = [
+    '[남원 오작교] 이번 주 장사 준비 알림', '',
+    `${place} ${type} 사장님, 안녕하세요.`, '',
+    `■ 가장 기대되는 날: ${top.name}`,
+    `- 예보: ${top.sky || '아직 없음'}`,
+    ...(top.events.length ? [`- 행사: ${top.events.join(', ')}`] : []),
+    `- 몰리는 시간대: ${top.busy} (예시)`,
+    `- 준비: ${top.prep}`, '',
+    ...(go.length ? ['■ 실행하기로 한 일', ...go.map(x => '- ' + x)] : ['■ 실행하기로 한 일이 아직 없습니다.']),
+    ...(hold.length ? ['', '■ 보류한 일', ...hold.map(x => '- ' + x)] : []), '',
+    '참고용 안내입니다. 최종 결정은 사장님이 하시면 됩니다.'
+  ].join('\n');
+  $('noticeInfo').textContent = `글자 수 ${[...$('notice').textContent].length}자. 미리보기만 하고 보내지 않습니다.`;
+}
 function showChoices(){
+  showNotice();
   const v = Object.values(state.chosen), go = v.filter(x => x === '실행').length, hold = v.filter(x => x === '보류').length;
   $('tally').textContent = `실행 ${go}개 · 보류 ${hold}개 · 미정 ${3 - go - hold}개`;
   document.querySelectorAll('.choice button').forEach(b => b.setAttribute('aria-pressed', state.chosen[b.closest('.card').dataset.i] === b.dataset.v));
@@ -585,16 +612,18 @@ $('cards').onclick = e => {
   }
   pick(i);
 };
-$('promos').onclick = async e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const p = b.parentElement.querySelector('p'), done = `${b.dataset.name} 초안을 복사했습니다.`;
-  try { await navigator.clipboard.writeText(p.textContent); $('copied').textContent = done; }
+async function copyFrom(p, out, done){
+  try { await navigator.clipboard.writeText(p.textContent); out.textContent = done; }
   catch {
     const range = document.createRange(); range.selectNodeContents(p);
     getSelection().removeAllRanges(); getSelection().addRange(range);
-    $('copied').textContent = document.execCommand('copy') ? done : '글이 선택되었습니다. 직접 복사해 주세요.';
+    out.textContent = document.execCommand('copy') ? done : '글이 선택되었습니다. 직접 복사해 주세요.';
   }
+}
+$('promos').onclick = e => {
+  const b = e.target.closest('button'); if (b) copyFrom(b.parentElement.querySelector('p'), $('copied'), `${b.dataset.name} 초안을 복사했습니다.`);
 };
+$('noticeCopy').onclick = () => copyFrom($('notice'), $('noticeInfo'), '알림 문구를 복사했습니다. 실제로 보내지는 않았습니다.');
 $('status').textContent = '점포 데이터를 불러오는 중입니다.';
 Promise.all([loadStores(), loadExtra().then(loadForecast)]).then(() => { showExtra(); showForecastSource(); showReports(); diagnose(); }).catch(() => fail('점포 데이터를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로 고쳐 주세요.'));
 </script>
