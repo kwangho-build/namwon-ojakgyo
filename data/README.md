@@ -38,3 +38,12 @@
 - 인증키는 저장소 Secret `KMA_SERVICE_KEY`에만 둡니다. 코드, 이슈, 채팅에 적지 않습니다.
 - 출처: 기상청 단기예보 조회서비스 https://www.data.go.kr/data/15084084/openapi.do (격자 68, 80)
 - 새 예보를 받지 못하면 화면은 `namwon_weather.csv` 요약을 씁니다.
+
+# 관광지 집중률 예측 자동 수집
+- 같은 자동 실행에서 `scripts/fetch_tour.py`가 남원 관광지의 앞으로 30일 예측을 받아 `weather-data` 브랜치의 `namwon_tour.json`에 저장합니다.
+- 출처: 한국관광공사 관광지 집중률 방문자 추이 예측 정보 https://www.data.go.kr/data/15128555/openapi.do
+- 관광지마다 가장 붐빈 때를 100으로 본 상대값이며 실제 방문객 수가 아닙니다. 날짜마다 남원 관광지의 평균을 씁니다.
+- 인증키는 `TOUR_SERVICE_KEY`가 있으면 그것을, 없으면 `KMA_SERVICE_KEY`를 씁니다.
+
+# 공휴일
+- 2027년은 우주항공청 월력요항의 공휴일 24일(대체공휴일 7일 포함)을 `index.html`에 적었습니다. 해마다 새로 넣어야 합니다.
