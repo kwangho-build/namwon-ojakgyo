@@ -15,7 +15,7 @@ concurrency:
 jobs:
   weather:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: 기상청 단기예보 받기
@@ -52,9 +52,9 @@ jobs:
       - name: 결과 확인
         run: |
           if [ "${{ steps.tour.outcome }}" != "success" ]; then
-            echo "::warning::관광지 집중률을 받지 못했습니다. 활용신청 승인 여부를 확인하세요."
+            echo "::warning::관광지 집중률을 받지 못했습니다. 이유는 '관광지 집중률 예측 받기' 단계에 있습니다."
           fi
           if [ "${{ steps.weather.outcome }}" != "success" ]; then
-            echo "::error::날씨 예보를 받지 못했습니다."
+            echo "::error::날씨 예보를 받지 못했습니다. 이유는 '기상청 단기예보 받기' 단계에 있습니다."
             exit 1
           fi

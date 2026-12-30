@@ -10,8 +10,9 @@ import re
 import sys
 import time
 import urllib.parse
-import urllib.request
 from datetime import datetime, timedelta, timezone
+
+from net import ApiError, NetworkError, get
 
 URL = os.environ.get(
     "TOUR_API_URL",
@@ -24,23 +25,13 @@ KNOWN = ("SERVICE_KEY_IS_NOT_REGISTERED", "SERVICE_ACCESS_DENIED", "PERMISSION_D
          "INVALID_REQUEST_PARAMETER")
 
 
-class ApiError(Exception):
-    pass
-
-
 def call(key, page):
     query = urllib.parse.urlencode({
         "serviceKey": urllib.parse.unquote(key), "pageNo": page, "numOfRows": 1000,
         "MobileOS": "ETC", "MobileApp": "NamwonOjakgyo", "_type": "json",
         "areaCd": AREA, "signguCd": SIGUNGU,
     })
-    try:
-        with urllib.request.urlopen(f"{URL}?{query}", timeout=30) as res:
-            text = res.read().decode("utf-8", "replace")
-    except Exception as e:  # 주소에 인증키가 있어 오류 종류만 남김
-        code = getattr(e, "code", "")
-        hint = {403: "활용신청 승인 전이거나 권한이 없음", 404: "요청주소가 다름"}.get(code, "")
-        raise ApiError(" ".join(x for x in ("연결 실패", type(e).__name__, str(code), hint) if x)) from None
+    text = get(f"{URL}?{query}")
     try:
         res = json.loads(text)["response"]
         code = str(res["header"]["resultCode"])
@@ -92,6 +83,8 @@ def main():
         try:
             days = by_day(fetch(key))
             break
+        except NetworkError as e:
+            sys.exit(f"{e}\n관광지 집중률을 받지 못했습니다. 이전 파일을 그대로 둡니다.")
         except ApiError as e:
             print(f"{n + 1}번째 시도: {e}")
             time.sleep(float(os.environ.get("TOUR_RETRY_WAIT", "10")))
