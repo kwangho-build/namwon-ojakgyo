@@ -19,15 +19,42 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: 기상청 단기예보 받기
+        id: weather
+        continue-on-error: true
         env:
           KMA_SERVICE_KEY: ${{ secrets.KMA_SERVICE_KEY }}
         run: python3 scripts/fetch_weather.py "$RUNNER_TEMP/namwon_weather.json"
+      - name: 관광지 집중률 예측 받기
+        id: tour
+        continue-on-error: true
+        env:
+          # 공공데이터포털 인증키는 보통 계정마다 하나라 날씨 키를 함께 씀. 다르면 TOUR_SERVICE_KEY를 따로 등록
+          TOUR_SERVICE_KEY: ${{ secrets.TOUR_SERVICE_KEY || secrets.KMA_SERVICE_KEY }}
+        run: python3 scripts/fetch_tour.py "$RUNNER_TEMP/namwon_tour.json"
       - name: weather-data 브랜치에 저장 (main은 건드리지 않음)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch --orphan weather-data
-          cp "$RUNNER_TEMP/namwon_weather.json" .
-          git add namwon_weather.json
-          git commit -m "날씨 예보 갱신"
-          git push --force origin HEAD:weather-data
+          # 지난번 파일 위에 이번에 받은 파일만 덮어씀. 못 받은 파일은 지난번 것이 남음
+          if git fetch --depth 1 origin weather-data; then
+            git switch -c weather-data FETCH_HEAD
+          else
+            git switch --orphan weather-data
+          fi
+          for f in namwon_weather.json namwon_tour.json; do
+            if [ -s "$RUNNER_TEMP/$f" ]; then
+              cp "$RUNNER_TEMP/$f" .
+              git add "$f"
+            fi
+          done
+          git diff --cached --quiet || git commit -m "날씨·관광 예보 갱신"
+          git push origin HEAD:weather-data
+      - name: 결과 확인
+        run: |
+          if [ "${{ steps.tour.outcome }}" != "success" ]; then
+            echo "::warning::관광지 집중률을 받지 못했습니다. 활용신청 승인 여부를 확인하세요."
+          fi
+          if [ "${{ steps.weather.outcome }}" != "success" ]; then
+            echo "::error::날씨 예보를 받지 못했습니다."
+            exit 1
+          fi
