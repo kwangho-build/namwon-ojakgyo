@@ -26,6 +26,11 @@ label{display:block;font-weight:700;margin-bottom:10px}
 .tag{font-size:.8rem;font-weight:700;color:var(--accent)}
 .real{font-size:.8rem;font-weight:700;color:var(--card);background:var(--ink);border-radius:6px;padding:2px 7px;white-space:nowrap}
 main.empty .res{display:none}
+#town td:not(:first-child),#town th:not(:first-child){text-align:right}
+#town{font-size:.95rem;margin-top:10px}
+#town .here{background:var(--bg);box-shadow:inset 4px 0 0 var(--accent)}
+#town .here td:first-child{padding-left:10px}
+#town .sum td{font-weight:700;border-top:2px solid var(--ink)}
 #status{margin-top:8px;font-weight:700}
 svg{display:block;width:100%;max-width:420px;margin:auto}
 ul,ol{padding-left:20px}
@@ -88,6 +93,15 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
 </div>
 
 <section class="res">
+  <h2>원도심 5동 한눈에 보기 <span class="real">실제 데이터</span></h2>
+  <p id="townText"></p>
+  <table id="town">
+    <thead><tr><th>동</th><th>전체</th><th>음식점</th><th>카페</th><th>소매점</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p style="margin-top:8px">단위: 곳. 전체에는 숙박, 미용 같은 다른 업종도 들어 있습니다. 기준일 2026-09-30</p>
+</section>
+<section class="res">
   <h2>앞으로 7일 기회의 날 Top 3 <span class="tag">가상데이터 예시</span></h2>
   <ol id="days"></ol>
   <p>신뢰도: 날씨 근거가 있으면 높음, 없으면 보통입니다. (임시 가정: 날씨 근거는 앞으로 3일까지)</p>
@@ -113,6 +127,7 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
   <h3 style="margin-top:14px">데이터의 한계와 임시 가정</h3>
   <ul>
     <li>점포 수와 레이더만 실제 데이터입니다. 기준일 뒤에 문을 열거나 닫은 가게는 반영되지 않습니다.</li>
+    <li>원도심 5동(금동, 동충동, 도통동, 향교동, 죽항동)은 이 프로젝트에서 정한 기준입니다.</li>
     <li>동 이름만 넣으면 그 동에서 점포가 가장 많이 모인 곳을 기준으로 셉니다. 정확히 보려면 도로명주소를 넣어 주세요.</li>
     <li>거리는 직선거리입니다. 입력한 주소의 가게가 자료에 있으면 그 가게도 셉니다.</li>
     <li>음식점은 음식 업종에서 카페를 뺀 수입니다. 소매점은 소매 업종 전체입니다.</li>
@@ -235,6 +250,18 @@ function locate(text){
   if (!area) return {error: '남원 안의 동 이름이나 도로명주소까지 넣어 주세요. 예: 도통동'};
   return {c: busiest(dongs.get(area)), dong: area, note: `${area}에서 점포가 가장 많이 모인 곳 기준입니다. 주소를 넣으면 더 정확합니다.`};
 }
+// 원도심 5동 비교표: 진단한 동은 표시해 줌
+const OLD_TOWN = ['금동', '동충동', '도통동', '향교동', '죽항동'];
+function showTown(here){
+  const kinds = ['음식점', '카페', '소매점'], n = x => x.toLocaleString('ko-KR');
+  const count = list => [list.length, ...kinds.map(k => list.filter(IS_TYPE[k]).length)];
+  const five = stores.filter(s => OLD_TOWN.includes(s.dong));
+  const row = (name, list, cls) => `<tr class="${cls}"><td>${name}</td>${count(list).map(x => `<td>${n(x)}</td>`).join('')}</tr>`;
+  $('town').tBodies[0].innerHTML = OLD_TOWN.map(d => row(d, stores.filter(s => s.dong === d), d === here ? 'here' : '')).join('')
+    + row('5동 합계', five, 'sum') + row('남원 전체', stores, '');
+  $('townText').textContent = `남원 점포 ${n(stores.length)}곳 가운데 ${n(five.length)}곳(${(five.length / stores.length * 100).toFixed(1)}%)이 원도심 5동에 있습니다.`
+    + (OLD_TOWN.includes(here) ? ` 색으로 표시한 줄이 진단한 ${here}입니다.` : '');
+}
 function fail(message){
   $('status').textContent = message;
   document.querySelector('main').classList.add('empty');
@@ -253,6 +280,7 @@ function diagnose(){
   svg += shops.sort((a,b) => a.same - b.same).map(s => `<circle cx="${(s.x/5).toFixed(1)}" cy="${(-s.y/5).toFixed(1)}" r="${s.same?2.4:1.5}" fill="var(${s.same?'--accent':'--stone'})"/>`).join('');
   svg += [60,100].map((v,i) => `<text y="${-v+(i?-3:9)}" text-anchor="middle" font-size="9" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="3" paint-order="stroke">${i?500:300}m</text>`).join('');
   $('radar').innerHTML = svg + '<path d="M0-7 7 0 0 7-7 0Z" fill="var(--ink)" stroke="var(--card)"/>';
+  showTown(spot.c.dong);
   const inDong = dongs.get(place);
   $('counts').innerHTML = [300,500].map(m => {
     const inside = shops.filter(s => s.d <= m);
