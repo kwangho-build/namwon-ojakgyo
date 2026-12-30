@@ -54,6 +54,11 @@ ul,ol{padding-left:20px}
 .choice button{background:var(--card);color:var(--ink);border:2px solid var(--stone);padding:8px}
 .choice button[aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent)}
 .choice .hold[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#busy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+@media(min-width:800px){#busy{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#busy button{background:var(--card);color:var(--ink);border:2px solid var(--stone);min-height:64px;padding:8px}
+#busy button[aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+#busy small{display:block;font-size:.85rem;font-weight:400}
 #easy{background:var(--bg);border-left:5px solid var(--accent);border-radius:10px;padding:14px;margin-top:14px;font-size:1.1rem}
 #days li{margin-bottom:14px}
 #days span{display:block}
@@ -69,7 +74,7 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
 <main class="empty">
 <header>
   <h1>남원 오작교</h1>
-  <p id="version">버전 7</p>
+  <p id="version">버전 8</p>
   <p>남원에서 사람과 사람을 연결합니다.</p>
   <p>남원 사장님이 가게 주변 점포와 이번 주 할 일을 확인하는 상권 비서입니다.</p>
   <button type="button" id="start">시작하기</button>
@@ -138,6 +143,13 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
   <ul id="reports" style="list-style:none;padding:0"></ul>
 </section>
 <section class="res">
+  <h2>우리 가게 바쁜 시간 <span class="tag">사장님이 직접 고름</span></h2>
+  <p id="busyFor"></p>
+  <div id="busy" role="group" aria-label="바쁜 시간 고르기"></div>
+  <p id="busyInfo" role="status" style="font-weight:700"></p>
+  <p>이 기기의 브라우저에만 저장됩니다. 기회의 날 점수는 바뀌지 않습니다.</p>
+</section>
+<section class="res">
   <h2>앞으로 7일 기회의 날 Top 3 <span class="tag">규칙으로 계산</span></h2>
   <p id="soon"></p>
   <ol id="days"></ol>
@@ -179,10 +191,10 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
     <li id="weatherNote"></li>
     <li id="tourNote"></li>
     <li>기회의 날 점수는 실제 방문객 예측이 아닙니다. 공휴일은 2027년 월력요항의 24일을 넣었습니다. 임시공휴일과 2028년 이후의 설날, 추석, 대체공휴일은 빠져 있습니다.</li>
-    <li>몰리는 시간대와 준비 사항은 업종과 평일·주말에 따라 정해 둔 예시입니다. 연동할 출처는 아직 미정입니다.</li>
+    <li>몰리는 시간대는 사장님이 고르면 그 시간을 보여 줍니다. 고르지 않으면 업종과 평일·주말에 따라 정해 둔 예시입니다. 남원의 시간대별 공개 자료는 찾지 못했습니다. 준비 사항도 예시입니다.</li>
     <li>쉬운 진단은 300m 안 같은 업종 비율을 500m 안 비율과 비교합니다. 차이가 3%p를 넘으면 많거나 적은 편으로 봅니다.</li>
     <li>행동 카드의 할 일과 예상 효과, 홍보 초안은 미리 써 둔 예시입니다. 카드의 근거와 "먼저 추천"은 자료로 계산합니다.</li>
-    <li>실행·보류 선택과 행사 제보는 이 기기의 브라우저에만 저장됩니다. <button type="button" class="plain" id="wipe" style="min-height:40px;padding:2px 12px">저장한 내용 모두 지우기</button> <span id="wiped" role="status"></span></li>
+    <li>실행·보류 선택, 바쁜 시간, 행사 제보는 이 기기의 브라우저에만 저장됩니다. <button type="button" class="plain" id="wipe" style="min-height:40px;padding:2px 12px">저장한 내용 모두 지우기</button> <span id="wiped" role="status"></span></li>
   </ul>
 </section>
 <section>
@@ -190,7 +202,7 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
   <p>오작교는 칠월칠석에 까마귀와 까치가 견우와 직녀를 만나게 해 주려고 놓은 다리입니다. 남원 광한루원에는 그 이름을 딴 돌다리가 있습니다.</p>
   <p>남원 오작교 프로젝트는 관광 유동과 골목상권을 이어, 점주가 이번 주에 할 일을 알려 주는 AI 상권 비서를 목표로 합니다.</p>
   <h3 style="margin-top:14px">이전 버전 보기</h3>
-  <p id="versions"><a href="v1.html">1차 소개 화면</a> <a href="v2.html">2차 상권 레이더</a> <a href="v3.html">3차 쉬운 진단</a> <a href="v4.html">4차 실제 점포</a> <a href="v5.html">5차 원도심 5동</a> <a href="v6.html">6차 가게명 검색</a></p>
+  <p id="versions"><a href="v1.html">1차 소개 화면</a> <a href="v2.html">2차 상권 레이더</a> <a href="v3.html">3차 쉬운 진단</a> <a href="v4.html">4차 실제 점포</a> <a href="v5.html">5차 원도심 5동</a> <a href="v6.html">6차 가게명 검색</a> <a href="v7.html">7차 공휴일·신뢰도</a></p>
 </section>
 </main>
 <script>
@@ -216,6 +228,9 @@ const PLAN = {
 // 해마다 같은 공휴일. 2027년은 월력요항(설날·추석·대체공휴일 포함) 24일을 씀
 const HOLIDAYS = {'01-01':'신정','03-01':'삼일절','05-01':'노동절','05-05':'어린이날','06-06':'현충일','07-17':'제헌절','08-15':'광복절','10-03':'개천절','10-09':'한글날','12-25':'성탄절'};
 const HOLIDAYS_2027 = {...HOLIDAYS, '02-06':'설날 연휴','02-07':'설날','02-08':'설날 연휴','02-09':'대체공휴일','05-03':'대체공휴일','05-13':'부처님오신날','07-19':'대체공휴일','08-16':'대체공휴일','09-14':'추석 연휴','09-15':'추석','09-16':'추석 연휴','10-04':'대체공휴일','10-11':'대체공휴일','12-27':'대체공휴일'};
+// 사장님이 고르는 바쁜 시간. 여러 개를 골라도 됨
+const SLOTS = [['아침','오전 7시~11시'],['점심','오전 11시~오후 2시'],['오후','오후 2시~5시'],['저녁','오후 5시~9시']];
+let busyPicks = {};      // 진단(위치+업종)별로 고른 시간대 번호. 이 기기에 저장
 let decisions = {};      // 진단(위치+업종)별 실행/보류 선택. 이 기기에 저장
 let state;
 
@@ -385,6 +400,11 @@ let reports = [].concat(load('reports', [])).filter(isReport);
 {
   const kept = load('decisions', {}), ok = v => v && typeof v === 'object' && !Array.isArray(v);
   if (ok(kept)) for (const [k, v] of Object.entries(kept)) if (ok(v)) decisions[k] = Object.fromEntries(Object.entries(v).filter(([i, x]) => /^[012]$/.test(i) && (x === '실행' || x === '보류')));
+  const picks = load('busy', {});
+  if (ok(picks)) for (const [k, v] of Object.entries(picks)) if (Array.isArray(v)){
+    const good = SLOTS.map((_, i) => i).filter(i => v.includes(i));
+    if (good.length) busyPicks[k] = good;
+  }
 }
 const span2 = r => r.start === r.end ? r.start : `${r.start} ~ ${r.end}`;
 function showReports(){
@@ -556,16 +576,14 @@ function diagnose(){
     + (skipped ? `<li>위치나 업종이 빠진 점포 ${skipped}곳은 세지 않았습니다.</li>` : '');
 
   const days = nextDays(type);
-  $('days').innerHTML = days.map(d => `<li><b>${d.name} · ${d.score}점</b><span>이유: ${d.why}</span><span>몰리는 시간대: <b>${d.busy}</b> (가상데이터 예시)</span><span>준비 사항: ${d.prep} (예시)</span><span>신뢰도: <b>${d.trust}</b></span></li>`).join('');
 
   // 쉬운 진단: 300m 안 같은 업종 비율을 500m 안 비율과 비교 (실제 점포 데이터)
   const near = shops.filter(s => s.d <= 300), nearSame = near.filter(s => s.same).length;
   const gap = nearSame / near.length - shops.filter(s => s.same).length / shops.length;
   const crowd = gap > .03 ? '가까이에 몰려 있는 편입니다' : gap < -.03 ? '가까이에는 적은 편입니다' : '주변에 고르게 있는 편입니다';
   $('easyText').textContent = `같은 업종(${type})은 걸어서 갈 만한 300m 안에 ${nearSame ? nearSame + '곳으로, ' + crowd : '없습니다'}.`;
-  $('easyDay').textContent = `가장 기대되는 날은 ${days[0].name} ${days[0].busy}입니다. 전날까지 준비를 마쳐 두세요. (날짜는 규칙으로 계산, 시간대는 가상데이터 예시)`;
 
-  state = {place, type, day: days[0].name, busy: days[0].busy, top: days[0]};
+  state = {place, type, days, day: days[0].name, top: days[0]};
   state.chosen = decisions[text + '|' + type] || {}; state.key = text + '|' + type;
   // 카드마다 실제 자료에서 뽑은 근거와, 먼저 추천할 카드 하나
   const week = nextDays(type, 7), eventDay = week.filter(d => d.events.length).sort((a, b) => a.time - b.time)[0];
@@ -576,9 +594,22 @@ function diagnose(){
   ];
   const first = eventDay ? 2 : gap > .03 ? 0 : 1;
   $('cards').innerHTML = CARDS[type].map((c,i) => `<div class="card" data-i="${i}">${i === first ? '<span class="first">먼저 추천</span>' : ''}<button type="button" class="pick" aria-pressed="false"><strong>오늘 할 일: ${c[0]}</strong><span>근거: ${esc(grounds[i])}</span><span>준비물: ${c[1]}</span><span>예상 효과: ${c[2]} (예시)</span></button><div class="choice" role="group" aria-label="${c[0]} 결정"><button type="button" class="go" data-v="실행">실행</button><button type="button" class="hold" data-v="보류">보류</button></div></div>`).join('');
-  pick(first); showChoices();
+  showBusy(); pick(first); showChoices();
   document.querySelector('main').classList.remove('empty');
   $('status').textContent = `${place} ${type} 진단 결과입니다. ${spot.note}${typeNote}`;
+}
+// 바쁜 시간: 사장님이 고른 것이 있으면 예시 대신 씀
+function showBusy(){
+  const {days, place, type} = state, mine = busyPicks[state.key] || [];
+  const own = mine.map(i => `${SLOTS[i][0]}(${SLOTS[i][1]})`).join(', '), from = own ? '사장님이 입력' : '가상데이터 예시';
+  state.busy = own || days[0].busy; state.busyFrom = from;
+  $('busyFor').textContent = `${place} ${type}에 손님이 많은 때를 눌러 주세요. 여러 개를 골라도 되고, 다시 누르면 지워집니다.`;
+  $('busy').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', mine.includes(i)));
+  $('busyInfo').textContent = own ? `고른 시간: ${own}` : '아직 고르지 않아 예시 시간을 보여 줍니다.';
+  $('days').innerHTML = days.map(d => `<li><b>${d.name} · ${d.score}점</b><span>이유: ${d.why}</span><span>몰리는 시간대: <b>${own || d.busy}</b> (${from})</span><span>준비 사항: ${d.prep} (예시)</span><span>신뢰도: <b>${d.trust}</b></span></li>`).join('');
+  $('easyDay').textContent = own
+    ? `가장 기대되는 날은 ${days[0].name}입니다. 바쁜 시간은 ${own}이니 그 전에 준비를 마쳐 두세요. (날짜는 규칙으로 계산, 시간대는 사장님이 입력)`
+    : `가장 기대되는 날은 ${days[0].name} ${days[0].busy}입니다. 전날까지 준비를 마쳐 두세요. (날짜는 규칙으로 계산, 시간대는 가상데이터 예시)`;
 }
 function drafts(i){
   const {place, type, day, busy} = state, c = CARDS[type][i], end = '\n(가상데이터 예시)';
@@ -590,6 +621,7 @@ function drafts(i){
   ];
 }
 function pick(i){
+  state.card = i;
   [...$('cards').children].forEach((b,n) => { b.classList.toggle('on', n === i); b.querySelector('.pick').setAttribute('aria-pressed', n === i); });
   $('promos').replaceChildren(...drafts(i).map(([name, text]) => {
     const box = document.createElement('div'); box.className = 'promo';
@@ -610,7 +642,7 @@ function showNotice(){
     `■ 가장 기대되는 날: ${top.name}`,
     `- 예보: ${top.sky || '아직 없음'}`,
     ...(top.events.length ? [`- 행사: ${top.events.join(', ')}`] : []),
-    `- 몰리는 시간대: ${top.busy} (예시)`,
+    `- 몰리는 시간대: ${state.busy} (${state.busyFrom === '사장님이 입력' ? '직접 입력' : '예시'})`,
     `- 준비: ${top.prep}`, '',
     ...(go.length ? ['■ 실행하기로 한 일', ...go.map(x => '- ' + x)] : ['■ 실행하기로 한 일이 아직 없습니다.']),
     ...(hold.length ? ['', '■ 보류한 일', ...hold.map(x => '- ' + x)] : []), '',
@@ -634,7 +666,8 @@ $('sources').innerHTML = [
   ['동네 행사 제보','이 기기에서 직접 입력','입력한 때','확인 안 된 정보'],
   ['기회의 날 점수','주말·공휴일·축제·제보·집중률·예보로 화면에서 계산','오늘','규칙 계산 (가정)'],
   ['카드 근거·먼저 추천','행사, 300m 안 점포, 기회의 날로 화면에서 계산','오늘','규칙 계산 (가정)'],
-  ...[['몰리는 시간대','미정'],['카드 문구·초안','LLM API']]
+  ['몰리는 시간대','사장님이 이 기기에서 고름. 고르지 않으면 예시','고른 때','직접 입력 또는 가상데이터'],
+  ...[['카드 문구·초안','LLM API']]
     .map(([a,b]) => [a, `화면 내 생성 / ${b}`, '없음 (예시)', '가상데이터'])
 ].map(row => `<tr>${row.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
 
@@ -647,10 +680,20 @@ $('wipe').onclick = () => { // 실수로 지우지 않게 두 번 눌러야 지�
     return;
   }
   clearTimeout(wipeTimer); wipeTimer = 0; $('wipe').textContent = '저장한 내용 모두 지우기';
-  decisions = {}; reports = [];
-  for (const key of ['decisions', 'reports']){ delete memory[key]; try { localStorage.removeItem('ojakgyo-' + key); } catch {} }
+  decisions = {}; reports = []; busyPicks = {};
+  for (const key of ['decisions', 'reports', 'busy']){ delete memory[key]; try { localStorage.removeItem('ojakgyo-' + key); } catch {} }
   showReports(); if (!document.querySelector('main').classList.contains('empty')) diagnose();
   $('wiped').textContent = '지웠습니다.';
+};
+$('busy').innerHTML = SLOTS.map(([name, hours], i) => `<button type="button" data-i="${i}" aria-pressed="false">${name}<small>${hours}</small></button>`).join('');
+$('busy').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +b.dataset.i, now = busyPicks[state.key] || [];
+  const next = now.includes(i) ? now.filter(x => x !== i) : [...now, i].sort();
+  if (next.length) busyPicks[state.key] = next; else delete busyPicks[state.key];
+  const kept = save('busy', busyPicks);
+  showBusy(); pick(state.card); showNotice(); // 고른 카드와 실행·보류 선택은 그대로 둠
+  if (!kept) $('busyInfo').textContent += ' 이 브라우저에서는 저장이 막혀 있어 새로 고치면 지워집니다.';
 };
 $('reportForm').onsubmit = addReport;
 $('reports').onclick = e => {

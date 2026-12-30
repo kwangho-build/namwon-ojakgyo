@@ -8,9 +8,10 @@ import os
 import sys
 import time
 import urllib.parse
-import urllib.request
 from collections import Counter
 from datetime import datetime, timedelta, timezone
+
+from net import ApiError, NetworkError, get
 
 URL = os.environ.get(
     "KMA_API_URL",
@@ -22,10 +23,6 @@ BASE_HOURS = (2, 5, 8, 11, 14, 17, 20, 23)
 SKY = {"1": "맑음", "3": "구름많음", "4": "흐림"}
 WET = {"1": "비", "2": "비/눈", "3": "눈", "4": "소나기"}
 OPEN, CLOSE = 9, 21  # 가게가 여는 시간대만 보고 하루 날씨를 정함
-
-
-class ApiError(Exception):
-    pass
 
 
 def recent_bases(now, count=4):
@@ -46,12 +43,7 @@ def call(key, base, page):
         "base_date": base.strftime("%Y%m%d"), "base_time": base.strftime("%H%M"),
         "nx": NX, "ny": NY,
     })
-    try:
-        with urllib.request.urlopen(f"{URL}?{query}", timeout=20) as res:
-            text = res.read().decode("utf-8", "replace")
-    except Exception as e:  # 오류 글에 주소(인증키 포함)가 섞이지 않게 종류만 남김
-        code = getattr(e, "code", "")
-        raise ApiError(f"연결 실패 {type(e).__name__} {code}".strip()) from None
+    text = get(f"{URL}?{query}")
     try:
         res = json.loads(text)["response"]
         head = res["header"]
@@ -112,6 +104,9 @@ def main():
     for base in recent_bases(now):
         try:
             days = by_day(fetch(key, base))
+        except NetworkError as e:  # 서버에 연결이 안 되면 다른 발표시각도 마찬가지
+            print(e)
+            break
         except (ApiError, KeyError, ValueError, TypeError) as e:
             print(f"{base:%Y-%m-%d %H시} 발표: {e if isinstance(e, ApiError) else type(e).__name__}")
             time.sleep(float(os.environ.get("KMA_RETRY_WAIT", "5")))

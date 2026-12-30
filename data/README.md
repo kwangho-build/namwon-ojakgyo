@@ -39,6 +39,8 @@
 - 출처: 기상청 단기예보 조회서비스 https://www.data.go.kr/data/15084084/openapi.do (격자 68, 80)
 - 새 예보를 받지 못하면 화면은 `namwon_weather.csv` 요약을 씁니다.
 
+- 서버에 연결하지 못하면 20초, 60초, 120초를 기다리며 네 번까지 시도하고, 실패 이유를 실행 기록에 남깁니다 (`scripts/net.py`).
+
 # 관광지 집중률 예측 자동 수집
 - 같은 자동 실행에서 `scripts/fetch_tour.py`가 남원 관광지의 앞으로 30일 예측을 받아 `weather-data` 브랜치의 `namwon_tour.json`에 저장합니다.
 - 출처: 한국관광공사 관광지 집중률 방문자 추이 예측 정보 https://www.data.go.kr/data/15128555/openapi.do
