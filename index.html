@@ -39,14 +39,16 @@ main.empty .res{display:none}
 #hits small{display:block;font-size:.85rem}
 #reports li{display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}
 .plain{background:var(--card);color:var(--ink);border:2px solid var(--stone);padding:6px 14px;flex:none}
+#versions a{display:inline-block;color:inherit;padding:10px 14px 10px 0}
 #status{margin-top:8px;font-weight:700}
 svg{display:block;width:100%;max-width:420px;margin:auto}
 ul,ol{padding-left:20px}
 .three{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
 .card{display:flex;flex-direction:column;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:14px}
 .card.on{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
-.card .pick{flex:1;background:none;color:var(--ink);text-align:left;font-weight:400;padding:0}
+.card .pick{display:flex;flex-direction:column;justify-content:flex-start;flex:1;background:none;color:var(--ink);text-align:left;font-weight:400;padding:0}
 .card strong,.card span{display:block}
+.first{display:inline-block;align-self:flex-start;font-size:.8rem;font-weight:700;background:var(--accent);color:var(--on);border-radius:6px;padding:2px 8px;margin-bottom:8px}
 .choice{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .choice button{background:var(--card);color:var(--ink);border:2px solid var(--stone);padding:8px}
 .choice button[aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent)}
@@ -141,8 +143,8 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
   <p>점수: 기본 50점, 주말이나 공휴일 +20점, 축제 +20점, 직접 제보한 행사 +10점, 맑은 예보 +10점, 비나 눈 예보 -10점. 점수 크기는 임시 가정입니다.</p>
 </section>
 <section class="res">
-  <h2>행동 카드 <span class="tag">가상데이터 예시</span></h2>
-  <p>카드를 누르면 아래 홍보 초안이 바뀝니다. 할 일은 실행, 나중에 볼 일은 보류를 누르세요.</p>
+  <h2>행동 카드 <span class="tag">할 일과 효과는 예시, 근거는 자료로 계산</span></h2>
+  <p>카드를 누르면 아래 홍보 초안이 바뀝니다. 할 일은 실행, 나중에 볼 일은 보류를 누르세요. "먼저 추천"은 행사, 같은 업종 수, 기회의 날을 보고 규칙으로 고릅니다.</p>
   <p id="tally" role="status" style="font-weight:700;margin-bottom:8px"></p>
   <div class="three" id="cards"></div>
 </section>
@@ -176,13 +178,16 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
     <li>기회의 날 점수는 실제 방문객 예측이 아닙니다. 공휴일은 날짜가 고정된 날만 넣어 설날, 추석, 대체공휴일은 빠져 있습니다.</li>
     <li>몰리는 시간대와 준비 사항은 업종과 평일·주말에 따라 정해 둔 예시입니다. 연동할 출처는 아직 미정입니다.</li>
     <li>쉬운 진단은 300m 안 같은 업종 비율을 500m 안 비율과 비교합니다. 차이가 3%p를 넘으면 많거나 적은 편으로 봅니다.</li>
-    <li>실행·보류 선택은 저장되지 않아 새로 고치면 지워집니다.</li>
+    <li>행동 카드의 할 일과 예상 효과, 홍보 초안은 미리 써 둔 예시입니다. 카드의 근거와 "먼저 추천"은 자료로 계산합니다.</li>
+    <li>실행·보류 선택과 행사 제보는 이 기기의 브라우저에만 저장됩니다. <button type="button" class="plain" id="wipe" style="min-height:40px;padding:2px 12px">저장한 내용 모두 지우기</button> <span id="wiped" role="status"></span></li>
   </ul>
 </section>
 <section>
   <h2>프로젝트 소개</h2>
   <p>오작교는 칠월칠석에 까마귀와 까치가 견우와 직녀를 만나게 해 주려고 놓은 다리입니다. 남원 광한루원에는 그 이름을 딴 돌다리가 있습니다.</p>
   <p>남원 오작교 프로젝트는 관광 유동과 골목상권을 이어, 점주가 이번 주에 할 일을 알려 주는 AI 상권 비서를 목표로 합니다.</p>
+  <h3 style="margin-top:14px">이전 버전 보기</h3>
+  <p id="versions"><a href="v1.html">1차 소개 화면</a> <a href="v2.html">2차 상권 레이더</a> <a href="v3.html">3차 쉬운 진단</a> <a href="v4.html">4차 실제 점포</a> <a href="v5.html">5차 원도심 5동</a></p>
 </section>
 </main>
 <script>
@@ -206,7 +211,7 @@ const PLAN = {
   '소매점': {busy:['오후 4시~6시','오후 1시~4시'], prep:'인기 상품 진열, 재고 확인'}
 };
 const HOLIDAYS = {'01-01':'신정','03-01':'삼일절','05-05':'어린이날','06-06':'현충일','08-15':'광복절','10-03':'개천절','10-09':'한글날','12-25':'성탄절'};
-const decisions = {};    // 진단(위치+업종)별 실행/보류 선택
+let decisions = {};      // 진단(위치+업종)별 실행/보류 선택. 이 기기에 저장
 let state;
 
 // ---------- 실제 점포 데이터 ----------
@@ -350,6 +355,10 @@ function save(key, value){
 // ---------- 행사 제보 ----------
 const isReport = r => r && typeof r.name === 'string' && FULL.test(r.start) && FULL.test(r.end);
 let reports = [].concat(load('reports', [])).filter(isReport);
+{
+  const kept = load('decisions', {}), ok = v => v && typeof v === 'object' && !Array.isArray(v);
+  if (ok(kept)) for (const [k, v] of Object.entries(kept)) if (ok(v)) decisions[k] = Object.fromEntries(Object.entries(v).filter(([i, x]) => /^[012]$/.test(i) && (x === '실행' || x === '보류')));
+}
 const span2 = r => r.start === r.end ? r.start : `${r.start} ~ ${r.end}`;
 function showReports(){
   reports.sort((a, b) => a.start < b.start ? -1 : 1);
@@ -377,7 +386,7 @@ function addReport(e){
 }
 const datedFestivals = () => (extra.festivals || []).filter(f => FULL.test(f['시작일자']) && FULL.test(f['종료일자']));
 
-function nextDays(type){
+function nextDays(type, count = 3){
   return Array.from({length: 7}, (_, i) => {
     const d = new Date(BASE.getFullYear(), BASE.getMonth(), BASE.getDate() + i + 1), key = iso(d);
     const holiday = HOLIDAYS[key.slice(5)], rest = d.getDay() % 6 === 0 || !!holiday;
@@ -397,7 +406,7 @@ function nextDays(type){
       sky: row ? `${row.text}${row.min != null && row.max != null ? `, ${row.min}~${row.max}℃` : ''}` : '', events: [...(fest ? [fest['축제명']] : []), ...mine.map(r => r.name + '(직접 제보)')],
       why: why.join(', '), busy: PLAN[type].busy[rest ? 1 : 0],
       prep: PLAN[type].prep + (wet ? ', 우산꽂이·미끄럼 방지 매트' : ''), trust: row ? '높음' : '보통'};
-  }).sort((a, b) => b.score - a.score || a.time - b.time).slice(0, 3); // 점수가 같으면 가까운 날 먼저
+  }).sort((a, b) => b.score - a.score || a.time - b.time).slice(0, count); // 점수가 같으면 가까운 날 먼저
 }
 function showExtra(){
   const today = iso(BASE), lost = '<li>자료를 불러오지 못했습니다.</li>';
@@ -522,9 +531,17 @@ function diagnose(){
   $('easyDay').textContent = `가장 기대되는 날은 ${days[0].name} ${days[0].busy}입니다. 전날까지 준비를 마쳐 두세요. (날짜는 규칙으로 계산, 시간대는 가상데이터 예시)`;
 
   state = {place, type, day: days[0].name, busy: days[0].busy, top: days[0]};
-  state.chosen = decisions[text + '|' + type] ||= {};
-  $('cards').innerHTML = CARDS[type].map((c,i) => `<div class="card" data-i="${i}"><button type="button" class="pick" aria-pressed="false"><strong>오늘 할 일: ${c[0]}</strong><span>준비물: ${c[1]}</span><span>예상 효과: ${c[2]} (예시)</span></button><div class="choice" role="group" aria-label="${c[0]} 결정"><button type="button" class="go" data-v="실행">실행</button><button type="button" class="hold" data-v="보류">보류</button></div></div>`).join('');
-  pick(0); showChoices();
+  state.chosen = decisions[text + '|' + type] || {}; state.key = text + '|' + type;
+  // 카드마다 실제 자료에서 뽑은 근거와, 먼저 추천할 카드 하나
+  const week = nextDays(type, 7), eventDay = week.filter(d => d.events.length).sort((a, b) => a.time - b.time)[0];
+  const grounds = [
+    `300m 안 ${type} ${nearSame}곳${nearSame ? ', ' + crowd : ''}`,
+    `${days[0].name}이 ${days[0].score}점으로 가장 높음`,
+    eventDay ? `${eventDay.name} ${eventDay.events[0]}` : '7일 안에 등록된 행사 없음'
+  ];
+  const first = eventDay ? 2 : gap > .03 ? 0 : 1;
+  $('cards').innerHTML = CARDS[type].map((c,i) => `<div class="card" data-i="${i}">${i === first ? '<span class="first">먼저 추천</span>' : ''}<button type="button" class="pick" aria-pressed="false"><strong>오늘 할 일: ${c[0]}</strong><span>근거: ${esc(grounds[i])}</span><span>준비물: ${c[1]}</span><span>예상 효과: ${c[2]} (예시)</span></button><div class="choice" role="group" aria-label="${c[0]} 결정"><button type="button" class="go" data-v="실행">실행</button><button type="button" class="hold" data-v="보류">보류</button></div></div>`).join('');
+  pick(first); showChoices();
   document.querySelector('main').classList.remove('empty');
   $('status').textContent = `${place} ${type} 진단 결과입니다. ${spot.note}`;
 }
@@ -580,11 +597,25 @@ $('sources').innerHTML = [
   ['인구','행정안전부 주민등록인구통계 (공개 집계)','2026-10 ~ 11','공개 자료 요약'],
   ['동네 행사 제보','이 기기에서 직접 입력','입력한 때','확인 안 된 정보'],
   ['기회의 날 점수','주말·공휴일·축제·제보·예보로 화면에서 계산','오늘','규칙 계산 (가정)'],
-  ...[['몰리는 시간대','미정'],['카드·초안','LLM API']]
+  ['카드 근거·먼저 추천','행사, 300m 안 점포, 기회의 날로 화면에서 계산','오늘','규칙 계산 (가정)'],
+  ...[['몰리는 시간대','미정'],['카드 문구·초안','LLM API']]
     .map(([a,b]) => [a, `화면 내 생성 / ${b}`, '없음 (예시)', '가상데이터'])
 ].map(row => `<tr>${row.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
 
 $('start').onclick = () => $('welcome').textContent = '환영합니다! 남원 오작교에서 새로운 인연을 만나 보세요.';
+let wipeTimer;
+$('wipe').onclick = () => { // 실수로 지우지 않게 두 번 눌러야 지움
+  if (!wipeTimer){
+    $('wipe').textContent = '한 번 더 누르면 지웁니다';
+    wipeTimer = setTimeout(() => { wipeTimer = 0; $('wipe').textContent = '저장한 내용 모두 지우기'; }, 5000);
+    return;
+  }
+  clearTimeout(wipeTimer); wipeTimer = 0; $('wipe').textContent = '저장한 내용 모두 지우기';
+  decisions = {}; reports = [];
+  for (const key of ['decisions', 'reports']){ delete memory[key]; try { localStorage.removeItem('ojakgyo-' + key); } catch {} }
+  showReports(); if (!document.querySelector('main').classList.contains('empty')) diagnose();
+  $('wiped').textContent = '지웠습니다.';
+};
 $('reportForm').onsubmit = addReport;
 $('reports').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -607,6 +638,8 @@ $('cards').onclick = e => {
   const i = +b.closest('.card').dataset.i;
   if (b.dataset.v){
     if (state.chosen[i] === b.dataset.v) delete state.chosen[i]; else state.chosen[i] = b.dataset.v;
+    decisions[state.key] = state.chosen; if (!Object.keys(state.chosen).length) delete decisions[state.key];
+    save('decisions', decisions);
     showChoices();
     if (state.chosen[i] !== '실행') return;
   }
