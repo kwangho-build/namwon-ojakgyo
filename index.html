@@ -37,6 +37,8 @@ main.empty .res{display:none}
 #hits li[role=option]{cursor:pointer}
 #hits li[aria-selected=true],#hits li[role=option]:hover{background:var(--bg);box-shadow:inset 3px 0 0 var(--accent)}
 #hits small{display:block;font-size:.85rem}
+#reports li{display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}
+.plain{background:var(--card);color:var(--ink);border:2px solid var(--stone);padding:6px 14px;flex:none}
 #status{margin-top:8px;font-weight:700}
 svg{display:block;width:100%;max-width:420px;margin:auto}
 ul,ol{padding-left:20px}
@@ -119,11 +121,24 @@ th,td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertic
   <p style="margin-top:8px">언론 보도와 공개 집계 페이지에서 옮긴 숫자입니다. 원자료 기관은 아래 데이터 상태 표에 있습니다.</p>
 </section>
 <section class="res">
+  <h2>동네 행사 제보 <span class="tag">직접 입력, 확인 안 된 정보</span></h2>
+  <p>자료에 없는 작은 행사를 넣으면 기회의 날 점수에 반영합니다. 이 기기의 브라우저에만 저장되고 다른 사람에게는 보이지 않습니다. 전화번호나 개인 이름은 적지 마세요.</p>
+  <form id="reportForm" class="grid" style="margin-top:10px" novalidate>
+    <label>행사 이름<input id="rName" maxlength="40" placeholder="예: 공설시장 새해맞이 행사"></label>
+    <label>장소 (안 적어도 됩니다)<input id="rPlace" maxlength="40" placeholder="예: 춘향골공설시장"></label>
+    <label>시작일<input id="rStart" type="date"></label>
+    <label>마지막 날 (하루면 비워 두세요)<input id="rEnd" type="date"></label>
+    <div><button>행사 추가</button></div>
+  </form>
+  <p id="rStatus" role="status" style="margin-top:8px;font-weight:700"></p>
+  <ul id="reports" style="list-style:none;padding:0"></ul>
+</section>
+<section class="res">
   <h2>앞으로 7일 기회의 날 Top 3 <span class="tag">규칙으로 계산</span></h2>
   <p id="soon"></p>
   <ol id="days"></ol>
   <p>신뢰도: 날씨 근거가 있으면 높음, 없으면 보통입니다.</p>
-  <p>점수: 기본 50점, 주말이나 공휴일 +20점, 축제 +20점, 맑은 예보 +10점, 비나 눈 예보 -10점. 점수 크기는 임시 가정입니다.</p>
+  <p>점수: 기본 50점, 주말이나 공휴일 +20점, 축제 +20점, 직접 제보한 행사 +10점, 맑은 예보 +10점, 비나 눈 예보 -10점. 점수 크기는 임시 가정입니다.</p>
 </section>
 <section class="res">
   <h2>행동 카드 <span class="tag">가상데이터 예시</span></h2>
@@ -319,6 +334,41 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-$
 const FULL = /^\d{4}-\d{2}-\d{2}$/;
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const md = s => `${+s.slice(5,7)}월 ${+s.slice(8,10)}일`;
+// ---------- 이 기기에만 저장 (저장이 막힌 브라우저에서도 화면은 작동) ----------
+const memory = {};
+const load = (key, empty) => { try { return JSON.parse(localStorage.getItem('ojakgyo-' + key)) ?? empty; } catch { return memory[key] ?? empty; } };
+function save(key, value){
+  memory[key] = value;
+  try { localStorage.setItem('ojakgyo-' + key, JSON.stringify(value)); return true; } catch { return false; }
+}
+// ---------- 행사 제보 ----------
+const isReport = r => r && typeof r.name === 'string' && FULL.test(r.start) && FULL.test(r.end);
+let reports = [].concat(load('reports', [])).filter(isReport);
+const span2 = r => r.start === r.end ? r.start : `${r.start} ~ ${r.end}`;
+function showReports(){
+  reports.sort((a, b) => a.start < b.start ? -1 : 1);
+  $('reports').innerHTML = reports.map((r, i) => `<li><span><b>${esc(r.name)}</b><br>${esc(span2(r))}${r.place ? ', ' + esc(r.place) : ''}${r.end < iso(BASE) ? ' (지난 행사)' : ''}</span><button type="button" class="plain" data-i="${i}" aria-label="${esc(r.name)} 삭제">삭제</button></li>`).join('');
+}
+function changeReports(message){
+  const kept = save('reports', reports);
+  showReports();
+  $('rStatus').textContent = message + (kept ? '' : ' 이 브라우저에서는 저장이 막혀 있어 새로 고치면 지워집니다.');
+  if (!document.querySelector('main').classList.contains('empty')) diagnose();
+}
+function addReport(e){
+  e.preventDefault();
+  const name = $('rName').value.trim(), start = $('rStart').value, end = $('rEnd').value || start, say = m => $('rStatus').textContent = m;
+  if (!name) return say('행사 이름을 입력해 주세요.');
+  if (!FULL.test(start)) return say('시작일을 골라 주세요.');
+  if (end < start) return say('마지막 날이 시작일보다 빠릅니다. 날짜를 다시 확인해 주세요.');
+  if (end < iso(BASE)) return say('이미 지난 행사입니다. 날짜를 다시 확인해 주세요.');
+  if (/\d{2,4}[-. ]?\d{3,4}[-. ]?\d{4}/.test(name + ' ' + $('rPlace').value)) return say('전화번호로 보이는 숫자가 있습니다. 빼고 다시 넣어 주세요.');
+  if (reports.some(r => r.name === name && r.start === start)) return say('이미 넣은 행사입니다.');
+  if (reports.length >= 30) return say('30개까지 넣을 수 있습니다. 지난 행사를 삭제해 주세요.');
+  reports.push({name, place: $('rPlace').value.trim(), start, end});
+  $('reportForm').reset();
+  changeReports(`"${name}" 행사를 추가했습니다.`);
+}
 const datedFestivals = () => (extra.festivals || []).filter(f => FULL.test(f['시작일자']) && FULL.test(f['종료일자']));
 
 function nextDays(type){
@@ -326,16 +376,18 @@ function nextDays(type){
     const d = new Date(BASE.getFullYear(), BASE.getMonth(), BASE.getDate() + i + 1), key = iso(d);
     const holiday = HOLIDAYS[key.slice(5)], rest = d.getDay() % 6 === 0 || !!holiday;
     const fest = datedFestivals().find(f => f['시작일자'] <= key && key <= f['종료일자']);
+    const mine = reports.filter(r => r.start <= key && key <= r.end);
     const row = forecast.days.find(w => w.date === key), wet = !!row && row.wet, clear = !!row && row.clear;
     const why = [`${holiday ? '공휴일(' + holiday + ')' : rest ? '주말' : '평일'} ${rest ? '+20점' : ''}`.trim()];
     if (fest) why.push(`${esc(fest['축제명'])} +20점`);
+    if (mine.length) why.push(`${esc(mine.map(r => r.name).join(', '))} +10점 (직접 제보, 확인 안 됨)`);
     if (row){
       const temp = row.min != null && row.max != null ? `, ${esc(String(row.min))}~${esc(String(row.max))}℃` : '';
       const rain = row.pop != null ? `, 강수확률 ${esc(String(row.pop))}%` : '';
       why.push(`예보 ${esc(row.text)}${temp}${rain}${wet ? ', 비·눈 -10점' : clear ? ', 맑음 +10점' : ''} (${esc(forecast.label)})`);
     } else why.push('날씨 근거 없음');
     return {time: d.getTime(), name: `${d.getMonth()+1}월 ${d.getDate()}일(${'일월화수목금토'[d.getDay()]})`,
-      score: 50 + (rest ? 20 : 0) + (fest ? 20 : 0) + (wet ? -10 : clear ? 10 : 0),
+      score: 50 + (rest ? 20 : 0) + (fest ? 20 : 0) + (mine.length ? 10 : 0) + (wet ? -10 : clear ? 10 : 0),
       why: why.join(', '), busy: PLAN[type].busy[rest ? 1 : 0],
       prep: PLAN[type].prep + (wet ? ', 우산꽂이·미끄럼 방지 매트' : ''), trust: row ? '높음' : '보통'};
   }).sort((a, b) => b.score - a.score || a.time - b.time).slice(0, 3); // 점수가 같으면 가까운 날 먼저
@@ -499,12 +551,19 @@ $('sources').innerHTML = [
   ['날씨','기상청 예보 기반 공개 페이지','2026-12-28 예보','공개 자료 요약'],
   ['관광객','한국관광데이터랩·남원시 발표 (언론 보도)','2021 ~ 2025','공개 자료 요약'],
   ['인구','행정안전부 주민등록인구통계 (공개 집계)','2026-10 ~ 11','공개 자료 요약'],
-  ['기회의 날 점수','주말·공휴일·축제·예보로 화면에서 계산','오늘','규칙 계산 (가정)'],
+  ['동네 행사 제보','이 기기에서 직접 입력','입력한 때','확인 안 된 정보'],
+  ['기회의 날 점수','주말·공휴일·축제·제보·예보로 화면에서 계산','오늘','규칙 계산 (가정)'],
   ...[['몰리는 시간대','미정'],['카드·초안','LLM API']]
     .map(([a,b]) => [a, `화면 내 생성 / ${b}`, '없음 (예시)', '가상데이터'])
 ].map(row => `<tr>${row.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
 
 $('start').onclick = () => $('welcome').textContent = '환영합니다! 남원 오작교에서 새로운 인연을 만나 보세요.';
+$('reportForm').onsubmit = addReport;
+$('reports').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const [gone] = reports.splice(+b.dataset.i, 1);
+  changeReports(`"${gone.name}" 행사를 삭제했습니다.`);
+};
 $('form').onsubmit = e => { e.preventDefault(); diagnose(); };
 $('place').oninput = e => { picked = null; openHits(e.target.value); };
 $('place').onkeydown = e => {
@@ -537,7 +596,7 @@ $('promos').onclick = async e => {
   }
 };
 $('status').textContent = '점포 데이터를 불러오는 중입니다.';
-Promise.all([loadStores(), loadExtra().then(loadForecast)]).then(() => { showExtra(); showForecastSource(); diagnose(); }).catch(() => fail('점포 데이터를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로 고쳐 주세요.'));
+Promise.all([loadStores(), loadExtra().then(loadForecast)]).then(() => { showExtra(); showForecastSource(); showReports(); diagnose(); }).catch(() => fail('점포 데이터를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로 고쳐 주세요.'));
 </script>
 </body>
 </html>
