@@ -23,9 +23,11 @@
 
 한 번에 하나씩 부탁하고, 결과를 본 뒤 다음을 부탁합니다.
 
-## 3. 보여 주는 순서
+## 3. 점주에게 보여 주는 순서
 
-준비물: 휴대폰이나 컴퓨터, [공개 화면](https://kwangho-build.github.io/namwon-ojakgyo/). 인터넷이 안 되면 시연본 HTML 파일을 엽니다.
+[PROBLEM.md](PROBLEM.md)의 1~4번 질문을 먼저 물어본 뒤에 보여 줍니다.
+
+준비물: 휴대폰이나 컴퓨터, [공개 화면](https://kwangho-build.github.io/namwon-ojakgyo/). 인터넷이 안 되면 파일 하나로 된 HTML 화면을 엽니다.
 
 1. 가게 이름 일부를 입력하고 목록에서 고릅니다.
 2. 주변 점포 수와 쉬운 진단을 봅니다.
